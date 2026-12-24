@@ -21,11 +21,21 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+          cache: gradle # 받은 부품을 보관해서 다음에 다시 쓰기
 
       - name: 앱 파일 만들기
         id: build
+        shell: bash # 이렇게 적어야 tee 앞에서 난 실패도 알아채요
         run: |
-          ./gradlew --no-daemon assembleDebug lintDebug compileReleaseJavaWithJavac
+          # 부품을 받는 사이트가 잠깐 거절하면 1분씩 기다렸다가 세 번까지 해요. 코드가 잘못된 때는 바로 멈춰요
+          for try in 1 2 3; do
+            ./gradlew --no-daemon assembleDebug lintDebug compileReleaseJavaWithJavac 2>&1 | tee build.txt && break
+            if [ "$try" = 3 ] || ! grep -qE 'status code (429|5[0-9][0-9])|timed out|Connection reset' build.txt; then
+              exit 1
+            fi
+            echo "::warning::부품을 받지 못해서 1분 뒤에 다시 해요."
+            sleep 60
+          done
           cp app/build/outputs/apk/debug/app-debug.apk gongik-job-test.apk
           ls -l gongik-job-test.apk
 
