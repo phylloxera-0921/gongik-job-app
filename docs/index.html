@@ -220,6 +220,68 @@
       padding: 6px 16px;
     }
 
+    /* 누르면 다음 화면으로 가는 줄 */
+    button.setting {
+      width: 100%;
+      text-align: left;
+    }
+
+    button.setting::after {
+      width: 9px;
+      height: 9px;
+      margin-right: 3px;
+      border-top: 2px solid var(--main);
+      border-right: 2px solid var(--main);
+      transform: rotate(45deg);
+      content: "";
+    }
+
+    /* 앱 정보, 개인정보처리방침, 라이선스 화면의 제목과 뒤로 버튼 */
+    .page-title {
+      display: flex;
+      align-items: center;
+    }
+
+    .page-title button {
+      width: 44px;
+      height: 44px;
+      margin-left: -8px;
+      color: var(--main);
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .page .group {
+      margin-top: 12px;
+    }
+
+    .document {
+      padding: 16px;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    #settings .document h3 {
+      margin: 18px 0 4px;
+      color: var(--text);
+      font-size: 15px;
+    }
+
+    .document ul {
+      padding-left: 18px;
+    }
+
+    .document a {
+      color: var(--main);
+      font-weight: 700;
+    }
+
+    .document pre {
+      margin-top: 10px;
+      font: 12px/1.5 monospace;
+      white-space: pre-wrap;
+    }
+
     .setting + .setting {
       border-top: 1px solid var(--background);
     }
@@ -300,14 +362,14 @@
     }
 
     /* 켜고 끄는 스위치 */
-    #alert {
+    .switch {
       display: flex;
       align-items: center;
       width: 52px;
       height: 44px;
     }
 
-    #alert span {
+    .switch span {
       width: 52px;
       height: 30px;
       padding: 3px;
@@ -315,7 +377,7 @@
       background: #8d8a96;
     }
 
-    #alert span::before {
+    .switch span::before {
       display: block;
       width: 24px;
       height: 24px;
@@ -324,11 +386,11 @@
       content: "";
     }
 
-    #alert[aria-checked="true"] span {
+    .switch[aria-checked="true"] span {
       background: var(--main);
     }
 
-    #alert[aria-checked="true"] span::before {
+    .switch[aria-checked="true"] span::before {
       margin-left: 22px;
     }
 
@@ -1194,6 +1256,7 @@
     <div id="calendar"></div>
   </section>
   <section id="settings" aria-label="설정" hidden>
+    <div id="page-main">
     <h2>설정</h2>
     <h3>앱을 열면</h3>
     <div class="group">
@@ -1233,8 +1296,21 @@
     <div class="group">
       <div class="setting">
         <span id="alert-name">새 공고 알림</span>
-        <button type="button" id="alert" role="switch" aria-checked="false" aria-labelledby="alert-name" aria-describedby="alert-note"><span></span></button>
+        <button type="button" class="switch" id="alert" role="switch" aria-checked="false" aria-labelledby="alert-name" aria-describedby="alert-note"><span></span></button>
         <small id="alert-note">아직 준비 중이에요. 켜 두면 고른 것만 기억하고, 알림은 오지 않아요.</small>
+      </div>
+      <div class="setting alert-option" hidden>
+        <span>알림 받을 공고</span>
+        <div class="choice" role="group" aria-label="알림 받을 공고">
+          <button type="button" id="alert-both" aria-pressed="true">둘 다</button>
+          <button type="button" id="alert-central" aria-pressed="false">중앙</button>
+          <button type="button" id="alert-local" aria-pressed="false">지방</button>
+        </div>
+      </div>
+      <div class="setting alert-option" hidden>
+        <span id="night-name">밤에는 알림 안 받기</span>
+        <button type="button" class="switch" id="alert-night" role="switch" aria-checked="true" aria-labelledby="night-name" aria-describedby="night-note"><span></span></button>
+        <small id="night-note">밤 10시부터 아침 8시까지</small>
       </div>
     </div>
     <h3>정보</h3>
@@ -1247,9 +1323,64 @@
         <a href="https://www.data.go.kr/data/15159757/openapi.do" target="_blank" rel="noopener noreferrer">공공데이터포털에서 보기</a>
         <p>개인이 만든 앱이며 정부나 공공기관을 대표하지 않아요. 지원하기 전에 기관의 공고문을 꼭 확인해 주세요.</p>
       </div>
-      <div class="setting">
-        <span>앱 버전</span>
-        <span>0.1</span>
+      <button type="button" class="setting" data-page="info">앱 정보</button>
+    </div>
+    </div>
+    <div class="page" id="page-info" hidden>
+      <div class="page-title"><button type="button" class="back" aria-label="뒤로">‹</button><h2>앱 정보</h2></div>
+      <div class="group">
+        <button type="button" class="setting" data-page="privacy">개인정보처리방침</button>
+        <button type="button" class="setting" data-page="licenses">오픈소스 라이선스</button>
+        <div class="setting"><span>앱 버전</span><span>0.1</span></div>
+      </div>
+    </div>
+    <div class="page" id="page-privacy" hidden>
+      <div class="page-title"><button type="button" class="back" aria-label="뒤로">‹</button><h2>개인정보처리방침</h2></div>
+      <div class="group document">
+        <p>이 앱은 이름, 이메일, 전화번호 같은 개인정보를 모으지 않아요. 회원가입, 광고, 이용 분석 기능도 없어요.</p>
+        <h3>휴대폰에만 저장하는 것</h3>
+        <ul>
+          <li>설정에서 고른 값과 직무 분야, 지역, "계약직 포함"</li>
+          <li>NEW 표시를 위한 공고 번호와 처음 본 날짜</li>
+        </ul>
+        <p>이 값은 휴대폰 밖으로 보내지 않아요. 앱을 지우거나 앱의 데이터를 지우면 사라져요.</p>
+        <h3>공고를 불러올 때</h3>
+        <p>공고 파일은 GitHub Pages에서 받아요. 이때 GitHub가 접속한 IP 주소를 보안을 위해 기록할 수 있어요. 개발자는 이 기록을 볼 수 없어요.</p>
+        <p><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub 개인정보 안내 보기</a></p>
+        <h3>다른 사이트로 갈 때</h3>
+        <p>"채용 사이트"나 "공고문 보기"를 누르면 그 기관의 사이트가 열려요. 그곳에서는 그 사이트의 개인정보처리방침을 따라요.</p>
+        <h3>문의</h3>
+        <p><a href="https://github.com/phylloxera-0921/gongik-job-app/issues" target="_blank" rel="noopener noreferrer">GitHub에 문의 남기기</a><br>누구나 볼 수 있는 곳이니 개인정보는 적지 마세요.</p>
+        <h3>바뀔 때</h3>
+        <p>내용이 바뀌면 이 화면에 알려요.<br>시행일: 2026년 12월 24일</p>
+      </div>
+    </div>
+    <div class="page" id="page-licenses" hidden>
+      <div class="page-title"><button type="button" class="back" aria-label="뒤로">‹</button><h2>오픈소스 라이선스</h2></div>
+      <div class="group document">
+        <p><strong>Feather Icons</strong> (설정 메뉴의 톱니바퀴 그림)</p>
+        <p><a href="https://github.com/feathericons/feather" target="_blank" rel="noopener noreferrer">github.com/feathericons/feather</a></p>
+        <pre>The MIT License (MIT)
+
+Copyright (c) 2013-2023 Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
       </div>
     </div>
   </section>
@@ -1257,7 +1388,7 @@
     <button type="button" id="show-now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>진행 중</button>
     <button type="button" id="toggle-past"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>지난 공고</button>
     <button type="button" id="toggle-season"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>채용 시기</button>
-    <button type="button" id="show-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.100V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 2.900 1.200l.1-.1a2 2 0 1 1 2.800 2.800l-.1.1a1.700 1.700 0 0 0 1.200 2.900h.1a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1.100z"/></svg>설정</button>
+    <button type="button" id="show-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>설정</button>
   </nav>
 
   <script>
@@ -2125,7 +2256,44 @@
       document.getElementById("show-settings").setAttribute("aria-pressed", !settings.hidden);
     }
 
+    // 설정 안의 화면: 앱 정보 → 개인정보처리방침, 오픈소스 라이선스. 이름이 없으면 설정 첫 화면
+    // 휴대폰의 뒤로 버튼으로도 한 단계씩 돌아가게 방문 기록에 남겨요
+    let pageDepth = 0;
+
+    function showPage(name) {
+      document.getElementById("page-main").hidden = Boolean(name);
+      for (const page of settings.querySelectorAll(".page")) {
+        page.hidden = page.id !== `page-${name}`;
+      }
+      window.scrollTo(0, 0);
+    }
+
+    for (const button of settings.querySelectorAll("[data-page]")) {
+      button.addEventListener("click", () => {
+        pageDepth += 1;
+        history.pushState({ page: button.dataset.page, depth: pageDepth }, "");
+        showPage(button.dataset.page);
+      });
+    }
+
+    for (const button of settings.querySelectorAll(".back")) {
+      button.addEventListener("click", () => history.back());
+    }
+
+    window.addEventListener("popstate", (event) => {
+      pageDepth = event.state?.depth || 0;
+      // 아래 메뉴로 이미 다른 화면에 갔으면 그대로 두기
+      if (!settings.hidden) {
+        showPage(event.state?.page);
+      }
+    });
+    history.replaceState(null, "");
+
     function openSettings(open) {
+      if (pageDepth > 0) {
+        history.go(-pageDepth);
+      }
+      showPage();
       settings.hidden = !open;
       document.body.classList.toggle("settings-open", open);
       document.body.style.minHeight = "";
@@ -2196,14 +2364,37 @@
     }
     showColor(colors.includes(load("color")) ? load("color") : "purple");
 
-    // 새 공고 알림. 지금은 켰는지만 기억해요. 실제 알림은 앱에서 만들어야 해요
-    const alertButton = document.getElementById("alert");
-    alertButton.setAttribute("aria-checked", load("alert") === "true");
-    alertButton.addEventListener("click", () => {
-      const on = alertButton.getAttribute("aria-checked") !== "true";
-      alertButton.setAttribute("aria-checked", on);
-      save("alert", on);
+    // 알림 설정. 지금은 고른 것만 기억해요. 실제 알림은 앱에서 만들어야 해요
+    function setUpSwitch(id, first, onChange) {
+      const button = document.getElementById(id);
+      const show = (on) => {
+        button.setAttribute("aria-checked", on);
+        onChange(on);
+      };
+      button.addEventListener("click", () => {
+        const on = button.getAttribute("aria-checked") !== "true";
+        save(id, on);
+        show(on);
+      });
+      show((load(id) ?? String(first)) === "true");
+    }
+
+    // 알림을 켰을 때만 자세한 설정 보여주기
+    setUpSwitch("alert", false, (on) => {
+      for (const option of settings.querySelectorAll(".alert-option")) {
+        option.hidden = !on;
+      }
     });
+    setUpSwitch("alert-night", true, () => {});
+
+    const alertScopes = ["alert-both", "alert-central", "alert-local"];
+    for (const id of alertScopes) {
+      document.getElementById(id).addEventListener("click", () => {
+        save("alert-scope", id);
+        press(alertScopes, id);
+      });
+    }
+    press(alertScopes, alertScopes.includes(load("alert-scope")) ? load("alert-scope") : "alert-both");
 
     function openScreen(name) {
       screen = name;
