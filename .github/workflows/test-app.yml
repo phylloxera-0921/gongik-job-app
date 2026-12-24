@@ -1,9 +1,7 @@
 name: 시험용 앱 만들기
 
-# 코드가 바뀌거나 버튼을 누르면 앱 파일을 만들고, 가상 폰에서 열어 본 다음 Releases에 올려요
+# 버튼을 누르면 앱 파일을 만들고, 가상 폰에서 열어 본 다음 Releases에 올려요
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 
 permissions:

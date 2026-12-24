@@ -32,6 +32,13 @@ android {
         }
     }
 
+    // 연습용 웹과 같은 화면 파일을 앱에 넣어요
+    sourceSets {
+        main {
+            assets.srcDirs = ["../docs"]
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

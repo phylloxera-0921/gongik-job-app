@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>공기업 채용 공고</title>
+  <meta name="robots" content="noindex">
+  <title>앱 연습용 - 공기업 채용 공고</title>
   <style>
     /* 자주 쓰는 색 */
     :root {
@@ -1034,24 +1035,30 @@
     };
 
     // 분야 버튼마다 기록에 적힌 이름, 읽을 파일, 본 공고를 브라우저에 저장하는 이름
+    // 웹(gongik-job)과 주소 앞부분이 같아서, 저장한 값이 섞이지 않게 이름 앞에 app-을 붙여요
+    const storage = {
+      getItem: (key) => localStorage.getItem("app-" + key),
+      setItem: (key, value) => localStorage.setItem("app-" + key, value),
+    };
+
     const fields = {
-      "field-mechanical": { name: "기계", topic: "기계는", pattern: /기계(?!약)/, file: "data/jobs.json", seenKey: "firstSeen" },
-      "field-electrical": { name: "전기·전자", topic: "전기·전자는", pattern: /전기|전자/, file: "data/jobs-electrical.json", seenKey: "firstSeen-electrical" },
-      "field-chemical": { name: "화학", topic: "화학은", pattern: /화학|화공/, file: "data/jobs-chemical.json", seenKey: "firstSeen-chemical" },
-      "field-construction": { name: "건설", topic: "건설은", pattern: /건설|건축|토목/, file: "data/jobs-construction.json", seenKey: "firstSeen-construction" },
+      "field-mechanical": { name: "기계", topic: "기계는", pattern: /기계(?!약)/, file: "/gongik-job/data/jobs.json", seenKey: "firstSeen" },
+      "field-electrical": { name: "전기·전자", topic: "전기·전자는", pattern: /전기|전자/, file: "/gongik-job/data/jobs-electrical.json", seenKey: "firstSeen-electrical" },
+      "field-chemical": { name: "화학", topic: "화학은", pattern: /화학|화공/, file: "/gongik-job/data/jobs-chemical.json", seenKey: "firstSeen-chemical" },
+      "field-construction": { name: "건설", topic: "건설은", pattern: /건설|건축|토목/, file: "/gongik-job/data/jobs-construction.json", seenKey: "firstSeen-construction" },
       // 전산과 통신을 구분할 수 있게, 맞는 이름이 없으면 채용분야를 모두 보여줘요 (showAll)
-      "field-it": { name: "전산·IT", topic: "전산·IT는", pattern: /전산|통신|정보|데이터|디지털|컴퓨터|소프트웨어|네트워크|사이버|(?<![A-Za-z])(?:ICT|IT|SW|AI|IoT)(?![A-Za-z])/, file: "data/jobs-it.json", seenKey: "firstSeen-it", showAll: true },
-      "field-office": { name: "사무", topic: "사무는", pattern: /사무|행정|경영|경제|회계|법|재무|인사|총무|기획|홍보/, file: "data/jobs-office.json", seenKey: "firstSeen-office", showAll: true },
+      "field-it": { name: "전산·IT", topic: "전산·IT는", pattern: /전산|통신|정보|데이터|디지털|컴퓨터|소프트웨어|네트워크|사이버|(?<![A-Za-z])(?:ICT|IT|SW|AI|IoT)(?![A-Za-z])/, file: "/gongik-job/data/jobs-it.json", seenKey: "firstSeen-it", showAll: true },
+      "field-office": { name: "사무", topic: "사무는", pattern: /사무|행정|경영|경제|회계|법|재무|인사|총무|기획|홍보/, file: "/gongik-job/data/jobs-office.json", seenKey: "firstSeen-office", showAll: true },
       // 환경·안전과 연구는 이름만으로 어느 분야인지 애매한 것이 많아서 "고졸만" 표시를 하지 않아요 (topic 없음)
-      "field-environment": { name: "환경·안전", topic: "", pattern: /환경|안전|에너지|보건/, file: "data/jobs-environment.json", seenKey: "firstSeen-environment", showAll: true },
-      "field-research": { name: "연구", topic: "", pattern: /연구/, file: "data/jobs-research.json", seenKey: "firstSeen-research", showAll: true },
+      "field-environment": { name: "환경·안전", topic: "", pattern: /환경|안전|에너지|보건/, file: "/gongik-job/data/jobs-environment.json", seenKey: "firstSeen-environment", showAll: true },
+      "field-research": { name: "연구", topic: "", pattern: /연구/, file: "/gongik-job/data/jobs-research.json", seenKey: "firstSeen-research", showAll: true },
     };
 
     // 중앙의 무기계약직·비정규직 공고 파일. 모든 분야가 함께 들어 있어요
-    const contractFile = "data/jobs-contract.json";
+    const contractFile = "/gongik-job/data/jobs-contract.json";
 
     // 지방공기업 공고 파일. 모든 분야가 함께 들어 있어요
-    const local = { file: "data/local-jobs.json", history: "data/local-history.json", status: "data/local-status.json", seenKey: "firstSeen-local" };
+    const local = { file: "/gongik-job/data/local-jobs.json", history: "/gongik-job/data/local-history.json", status: "/gongik-job/data/local-status.json", seenKey: "firstSeen-local" };
 
     // 지역 버튼마다 보여줄 지역. "그 외"는 위의 두 버튼에 없는 모든 지역
     const regions = {
@@ -1224,7 +1231,7 @@
     function rememberList(seenKey, found) {
       let saved = null;
       try {
-        saved = JSON.parse(localStorage.getItem(seenKey));
+        saved = JSON.parse(storage.getItem(seenKey));
       } catch (error) {
         console.error(error);
       }
@@ -1239,7 +1246,7 @@
       }
 
       try {
-        localStorage.setItem(seenKey, JSON.stringify(seen));
+        storage.setItem(seenKey, JSON.stringify(seen));
       } catch (error) {
         console.error(error);
       }
@@ -1928,7 +1935,7 @@
     contractButton.addEventListener("click", () => {
       includeContract[scope] = !includeContract[scope];
       try {
-        localStorage.setItem(`${scope}-contract`, includeContract[scope]);
+        storage.setItem(`${scope}-contract`, includeContract[scope]);
       } catch (error) {
         console.error(error);
       }
@@ -1938,9 +1945,9 @@
     // 마지막에 고른 지역과 "계약직 포함"을 기억하기
     try {
       for (const name of Object.keys(includeContract)) {
-        includeContract[name] = localStorage.getItem(`${name}-contract`) === "true";
+        includeContract[name] = storage.getItem(`${name}-contract`) === "true";
       }
-      const saved = localStorage.getItem("local-region");
+      const saved = storage.getItem("local-region");
       if (saved in regions) {
         currentRegion = saved;
       }
@@ -1952,7 +1959,7 @@
       document.getElementById(id).addEventListener("click", () => {
         currentRegion = id;
         try {
-          localStorage.setItem("local-region", id);
+          storage.setItem("local-region", id);
         } catch (error) {
           console.error(error);
         }
@@ -1988,7 +1995,7 @@
       document.getElementById(id).addEventListener("click", () => {
         currentField = id;
         try {
-          localStorage.setItem("field", id);
+          storage.setItem("field", id);
         } catch (error) {
           console.error(error);
         }
@@ -1999,7 +2006,7 @@
 
     // 마지막에 고른 분야로 열기. 처음에는 기계
     try {
-      const saved = localStorage.getItem("field");
+      const saved = storage.getItem("field");
       if (saved in fields) {
         currentField = saved;
       }
@@ -2049,7 +2056,7 @@
       showJobs();
 
       try {
-        const files = scope === "local" ? local : { file: fields[currentField].file, history: "data/history.json" };
+        const files = scope === "local" ? local : { file: fields[currentField].file, history: "/gongik-job/data/history.json" };
         const contractLoad = scope === "central" && screen !== "past" ? loadContracts() : null;
         const response = await fetch(screen === "now" ? files.file : files.history, { cache: "no-cache" });
         if (!response.ok) {
@@ -2085,7 +2092,7 @@
       const asked = scope;
       document.getElementById("stale-notice").hidden = true;
       try {
-        const response = await fetch(scope === "local" ? local.status : "data/status.json", { cache: "no-cache" });
+        const response = await fetch(scope === "local" ? local.status : "/gongik-job/data/status.json", { cache: "no-cache" });
         if (!response.ok) {
           throw new Error("파일을 읽지 못함: " + response.status);
         }
@@ -2132,7 +2139,7 @@
     }
 
     try {
-      const saved = localStorage.getItem("device");
+      const saved = storage.getItem("device");
       if (saved in noticeUrls) {
         currentDevice = saved;
       }
@@ -2144,7 +2151,7 @@
       document.getElementById(id).addEventListener("click", () => {
         currentDevice = id;
         try {
-          localStorage.setItem("device", id);
+          storage.setItem("device", id);
         } catch (error) {
           console.error(error);
         }
