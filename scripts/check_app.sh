@@ -145,6 +145,9 @@ wait_for "공고 보기"
 photo 2-local
 
 echo "== 광고"
+ad_failed=""
+# 전체 화면을 처음 볼 때 나오는 안드로이드의 안내 창이 광고를 가리지 않게 한다
+adb shell settings put secure immersive_mode_confirmations confirmed
 tap "중앙"
 wait_for "공고문 보기"
 # 광고는 인터넷 사정으로 안 올 수도 있다. 그때는 앱의 다른 확인을 계속한다
@@ -170,7 +173,8 @@ if ads_say "광고를 받아 둠"; then
 import re
 import xml.etree.ElementTree as tree
 for node in tree.parse("check/screen.xml").iter("node"):
-    if "close" in (node.get("text") + node.get("content-desc")).lower():
+    words = (node.get("text") + " " + node.get("content-desc")).lower()
+    if "close" in words or "got it" in words:
         left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
         if right > left and bottom > top:
             print((left + right) // 2, (top + bottom) // 2)
@@ -182,10 +186,18 @@ PY
     if [ -n "$spot" ]; then adb shell input tap $spot; else adb shell input keyevent KEYCODE_BACK; fi
     sleep 3
   done
-  ads_say "광고를 닫음" || { echo "::error::광고가 닫히지 않아요."; photo failed; exit 1; }
-  echo "광고가 나오고 닫혔어요."
-  wait_for "다음 달"
-  tap "진행 중"
+  if ads_say "광고를 닫음"; then
+    echo "광고가 나오고 닫혔어요."
+    wait_for "다음 달"
+    tap "진행 중"
+  else
+    # 나머지도 확인할 수 있게 앱을 새로 열고 계속한다. 실패는 맨 끝에 알린다
+    ad_failed=yes
+    echo "::error::광고가 닫히지 않아요."
+    grep -oE '(text|content-desc)="[^"]+"[^>]*bounds="[^"]+"' check/screen.xml | sed -E 's/" .*bounds=/" bounds=/' | head -20 || true
+    photo failed-ad
+    start_app
+  fi
   wait_for "공고문 보기"
 else
   echo "::warning::광고를 받지 못해서 광고 확인을 건너뛰었어요."
@@ -389,4 +401,5 @@ if [[ "$crash" == *"$APP"* ]]; then
   echo "::error::앱이 멈춘 기록이 있어요."
   exit 1
 fi
+[ -z "$ad_failed" ] || { echo "::error::광고 닫기 말고는 모두 통과했어요."; exit 1; }
 echo "가상 폰 확인을 모두 통과했어요."
