@@ -306,6 +306,19 @@
       padding-bottom: 14px;
     }
 
+    #restore {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: var(--background);
+      color: var(--main);
+      font-weight: 700;
+    }
+
+    #restore-result:empty {
+      display: none;
+    }
+
     .setting select {
       height: 44px;
       color: var(--main);
@@ -1396,6 +1409,11 @@
         padding: 10px 20px;
       }
 
+      .tablet #restore {
+        height: 50px;
+        padding: 0 20px;
+      }
+
       .tablet .setting small {
         font-size: 16px;
       }
@@ -1593,6 +1611,11 @@
         <span>광고 제거</span>
         <strong>2000원</strong>
         <small>광고는 "채용 시기"를 누르면 하루에 한 번 떠요.<br>아직 준비 중이에요. 지금은 광고가 없고, 살 수도 없어요.</small>
+      </div>
+      <div class="setting">
+        <span>전에 샀다면</span>
+        <button type="button" id="restore">구매 복원</button>
+        <small id="restore-result" role="status"></small>
       </div>
     </div>
     </div>
@@ -2554,6 +2577,11 @@ SOFTWARE.</pre>
       }
       window.scrollTo(0, 0);
     }
+
+    // 구매 복원: 결제는 진짜 앱에서만 되니 지금은 안내만 보여줘요
+    document.getElementById("restore").addEventListener("click", () => {
+      document.getElementById("restore-result").textContent = "아직 준비 중이라 복원할 구매가 없어요.";
+    });
 
     for (const button of settings.querySelectorAll("[data-page]")) {
       button.addEventListener("click", () => {
