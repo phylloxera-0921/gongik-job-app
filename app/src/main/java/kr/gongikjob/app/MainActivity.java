@@ -23,7 +23,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     private static final String SITE = "https://phylloxera-0921.github.io/gongik-job/";
 
     private WebView web;
+    private Ads ads;
     private volatile String askedScope = ""; // 알림을 눌러서 열었으면 "central"이나 "local"
 
     @Override
@@ -54,8 +55,14 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Phone(), "phoneApp");
 
-        FrameLayout frame = new FrameLayout(this);
-        frame.addView(web);
+        LinearLayout frame = new LinearLayout(this);
+        frame.setOrientation(LinearLayout.VERTICAL);
+        ads = new Ads(this);
+        if (ads.view() != null) {
+            frame.addView(ads.view(), new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        }
+        frame.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
             avoidSystemBars(frame, insets);
             return insets;
@@ -131,7 +138,6 @@ public class MainActivity extends Activity {
             Log.e("MainActivity", "알림 예약을 확인하지 못함", error);
         }
         Alerts.checkQuietly(this);
-        Ads.start(this);
         run("showAlerts");
     }
 
@@ -142,7 +148,7 @@ public class MainActivity extends Activity {
     }
 
     /** 화면이 시계, 아래쪽 버튼, 키보드에 가려지지 않게 한다. */
-    private static void avoidSystemBars(FrameLayout frame, WindowInsets insets) {
+    private static void avoidSystemBars(View frame, WindowInsets insets) {
         // 안드로이드 14까지는 시스템이 알아서 비켜 준다
         if (Build.VERSION.SDK_INT >= 35) {
             Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
@@ -153,6 +159,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ads.close();
         web.destroy();
         super.onDestroy();
     }
@@ -212,15 +219,10 @@ public class MainActivity extends Activity {
             return Ads.INCLUDED;
         }
 
+        /** 배너는 공고가 있는 화면에서만 보여준다. */
         @JavascriptInterface
-        public boolean adReady() {
-            return Ads.ready(MainActivity.this);
-        }
-
-        @JavascriptInterface
-        public void showAd() {
-            runOnUiThread(() -> Ads.show(MainActivity.this,
-                    () -> runOnUiThread(() -> run("hideAdNotice"))));
+        public void showBanner(boolean visible) {
+            runOnUiThread(() -> ads.show(visible));
         }
 
         /** 알림을 눌러서 열었으면 그 알림이 중앙인지 지방인지. 한 번 알려주면 잊는다. */

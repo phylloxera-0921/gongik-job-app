@@ -1,23 +1,21 @@
 package kr.gongikjob.app;
 
 import android.app.Activity;
-import android.content.Context;
-import android.content.SharedPreferences;
 import android.util.Log;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
 
 import com.google.android.libraries.ads.mobile.sdk.MobileAds;
-import com.google.android.libraries.ads.mobile.sdk.common.AdRequest;
-import com.google.android.libraries.ads.mobile.sdk.common.FullScreenContentError;
+import com.google.android.libraries.ads.mobile.sdk.banner.AdSize;
+import com.google.android.libraries.ads.mobile.sdk.banner.AdView;
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAd;
+import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest;
+import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback;
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError;
-import com.google.android.libraries.ads.mobile.sdk.common.PreloadCallback;
-import com.google.android.libraries.ads.mobile.sdk.common.PreloadConfiguration;
-import com.google.android.libraries.ads.mobile.sdk.common.ResponseInfo;
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig;
-import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd;
-import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback;
-import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdPreloader;
 
-/** 한 시간에 한 번 나오는 전체 화면 광고. 시험용 앱에만 들어간다. */
+/** 화면 맨 위의 배너 광고. 시험용 앱에만 들어간다. */
 final class Ads {
 
     static final boolean INCLUDED = true;
@@ -25,82 +23,73 @@ final class Ads {
     private static final String TAG = "Ads";
     // 구글이 공개한 시험용 번호. 진짜 번호로 시험하면 계정이 정지될 수 있으니 시험용 앱에서는 바꾸지 않는다
     private static final String APP_ID = "ca-app-pub-3940256099942544~3347511713";
-    private static final String AD_ID = "ca-app-pub-3940256099942544/1033173712";
+    private static final String AD_ID = "ca-app-pub-3940256099942544/9214589741";
 
-    private static final long GAP = 60 * 60 * 1000L; // 광고 사이의 시간: 한 시간
+    private static final int GAP = 10; // 배너와 앱의 버튼 사이. 잘못 누르지 않게 띄운다
 
-    private static boolean started;
-    private static volatile boolean initialized;
+    private static boolean initialized; // 화면을 다시 만들어도 광고 도구는 한 번만 켠다
 
-    private Ads() {
-    }
+    private final Activity activity;
+    private final FrameLayout space;
+    private AdView banner; // 광고 도구가 켜진 다음에 생긴다
+    private boolean closed;
 
-    private static SharedPreferences saved(Context context) {
-        return context.getSharedPreferences("ads", Context.MODE_PRIVATE);
-    }
+    Ads(Activity activity) {
+        this.activity = activity;
+        // 광고가 늦게 와도 공고가 밀리지 않게, 자리를 처음부터 비워 둔다
+        space = new FrameLayout(activity);
+        float dp = activity.getResources().getDisplayMetrics().density;
+        space.setMinimumHeight(Math.round((AdSize.BANNER_HEIGHT + GAP) * dp));
 
-    private static boolean shownRecently(Context context) {
-        long passed = System.currentTimeMillis() - saved(context).getLong("time", 0);
-        return passed >= 0 && passed < GAP; // 휴대폰의 시계를 뒤로 돌렸으면 다시 센다
-    }
-
-    /** 광고를 미리 받아 둔다. 하나를 보여주면 다음 것은 광고 도구가 알아서 받는다. */
-    static synchronized void start(Context context) {
-        if (started) {
-            return;
-        }
-        started = true;
-        Context app = context.getApplicationContext();
+        // 광고 도구를 켜는 일은 오래 걸려서 화면을 멈추지 않게 따로 한다
         new Thread(() -> {
-            MobileAds.initialize(app, new InitializationConfig.Builder(APP_ID).build());
-            initialized = true;
-            PreloadConfiguration one = new PreloadConfiguration(new AdRequest.Builder(AD_ID).build(), 1);
-            InterstitialAdPreloader.start(AD_ID, one, new PreloadCallback() {
-                @Override
-                public void onAdPreloaded(String id, ResponseInfo info) {
-                    Log.i(TAG, "광고를 받아 둠");
+            synchronized (Ads.class) {
+                if (!initialized) {
+                    MobileAds.initialize(activity.getApplicationContext(),
+                            new InitializationConfig.Builder(APP_ID).build());
+                    initialized = true;
                 }
-
-                @Override
-                public void onAdFailedToPreload(String id, LoadAdError error) {
-                    Log.w(TAG, "광고를 받지 못함: " + error.getMessage());
-                }
-            });
+            }
+            activity.runOnUiThread(this::load);
         }).start();
     }
 
-    /** 받아 둔 광고가 있고, 한 시간 안에 나온 적이 없는지. */
-    static boolean ready(Context context) {
-        return initialized && !shownRecently(context) && InterstitialAdPreloader.isAdAvailable(AD_ID);
+    /** 화면 맨 위에 넣을 자리. */
+    View view() {
+        return space;
     }
 
-    /** 광고를 보여준다. 광고가 떴거나 못 떴으면 done을 부른다. */
-    static void show(Activity activity, Runnable done) {
-        InterstitialAd ad = ready(activity) ? InterstitialAdPreloader.pollAd(AD_ID) : null;
-        if (ad == null) {
-            done.run();
+    /** 설정처럼 공고가 없는 화면에서는 자리까지 숨긴다. */
+    void show(boolean visible) {
+        space.setVisibility(visible ? View.VISIBLE : View.GONE);
+    }
+
+    /** 배너를 한 번 부탁한다. 인터넷이 끊겨서 못 받으면 광고 도구가 알아서 다시 받는다. */
+    private void load() {
+        if (closed) {
             return;
         }
-        Context app = activity.getApplicationContext();
-        ad.setAdEventCallback(new InterstitialAdEventCallback() {
+        banner = new AdView(activity);
+        space.addView(banner, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL));
+        banner.loadAd(new BannerAdRequest.Builder(AD_ID, AdSize.BANNER).build(), new AdLoadCallback<BannerAd>() {
             @Override
-            public void onAdShowedFullScreenContent() {
-                Log.i(TAG, "광고가 나옴");
-                saved(app).edit().putLong("time", System.currentTimeMillis()).apply();
-                done.run();
+            public void onAdLoaded(BannerAd ad) {
+                Log.i(TAG, "배너를 받음");
             }
 
             @Override
-            public void onAdFailedToShowFullScreenContent(FullScreenContentError error) {
-                Log.w(TAG, "광고를 보여주지 못함: " + error.getMessage());
-                done.run();
-            }
-
-            @Override
-            public void onAdDismissedFullScreenContent() {
-                Log.i(TAG, "광고를 닫음");
+            public void onAdFailedToLoad(LoadAdError error) {
+                Log.w(TAG, "배너를 받지 못함: " + error.getMessage());
             }
         });
-        ad.show(activity);
+    }
+
+    void close() {
+        closed = true;
+        if (banner != null) {
+            space.removeView(banner);
+            banner.destroy();
+        }
     }
 }

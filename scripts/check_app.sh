@@ -146,7 +146,6 @@ wait_for "경남·울산·부산"
 wait_for "공고 보기"
 photo 2-local
 
-ad_failed=""
 if [ -n "$STORE" ]; then
 echo "== 광고가 없는지"
 tap "중앙"
@@ -158,68 +157,48 @@ if grep -qiE 'gms.ads|mobile.sdk|permission.AD_ID' <<< "$package"; then
 fi
 echo "광고 도구가 없어요."
 else
-echo "== 광고"
-# 전체 화면을 처음 볼 때 나오는 안드로이드의 안내 창이 광고를 가리지 않게 한다
-adb shell settings put secure immersive_mode_confirmations confirmed
+echo "== 배너 광고"
 tap "중앙"
 wait_for "공고문 보기"
-# 광고는 인터넷 사정으로 안 올 수도 있다. 그때는 앱의 다른 확인을 계속한다
 ads_say() { local said; said=$(adb logcat -d -s Ads:V); [[ "$said" == *"$1"* ]]; }
-for _ in $(seq 20); do
-  ads_say "광고를 받아 둠" && break
-  sleep 2
-done
-if ads_say "광고를 받아 둠"; then
-  tap "채용 시기"
-  for _ in $(seq 10); do
-    ads_say "광고가 나옴" && break
-    sleep 1
-  done
-  ads_say "광고가 나옴" || { echo "::error::광고가 나오지 않았어요."; photo failed; adb logcat -d -s Ads:V AndroidRuntime:E | tail -20; exit 1; }
-  sleep 3
-  photo 2-ad
-  # 광고에 따라 닫기까지 몇 초 걸린다
-  for _ in $(seq 15); do
-    ads_say "광고를 닫음" && break
-    # 닫기 버튼이 보이면 누르고, 안 보이면 뒤로 버튼을 누른다
-    spot=$(read_screen && python3 - <<'PY'
+# 앱 화면이 시작하는 높이. 배너 안에도 웹 화면이 있을 수 있어서 가장 큰 것을 잰다
+page_top() {
+  read_screen && python3 - <<'PY'
 import re
 import xml.etree.ElementTree as tree
+pages = []
 for node in tree.parse("check/screen.xml").iter("node"):
-    words = (node.get("text") + " " + node.get("content-desc")).lower()
-    if "close" in words or "got it" in words:
+    if node.get("class") == "android.webkit.WebView":
         left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
-        if right > left and bottom > top:
-            print((left + right) // 2, (top + bottom) // 2)
-            break
+        pages.append(((right - left) * (bottom - top), top))
+print(max(pages)[1])
 PY
-) || true
-    # 그사이 닫혔으면 뒤로 버튼이 앱에 눌리니 한 번 더 확인한다
-    ads_say "광고를 닫음" && break
-    if [ -n "$spot" ]; then adb shell input tap $spot; else adb shell input keyevent KEYCODE_BACK; fi
-    sleep 3
-  done
-  if ads_say "광고를 닫음"; then
-    echo "광고가 나오고 닫혔어요."
-    wait_for "다음 달"
-    tap "진행 중"
-  else
-    # 나머지도 확인할 수 있게 앱을 새로 열고 계속한다. 실패는 맨 끝에 알린다
-    ad_failed=yes
-    echo "::error::광고가 닫히지 않아요."
-    grep -oE '(text|content-desc)="[^"]+"[^>]*bounds="[^"]+"' check/screen.xml | sed -E 's/" .*bounds=/" bounds=/' | head -20 || true
-    photo failed-ad
-    start_app
-  fi
-  wait_for "공고문 보기"
-else
-  echo "::warning::광고를 받지 못해서 광고 확인을 건너뛰었어요."
-  adb logcat -d -s Ads:V | tail -5
+}
+# 광고는 인터넷 사정으로 안 올 수도 있다. 그래도 자리는 있어야 한다
+for _ in $(seq 20); do
+  ads_say "배너를 받음" && break
+  sleep 2
+done
+ads_say "배너를 받음" && echo "배너를 받았어요." || echo "::warning::배너를 받지 못했어요. 자리만 확인해요."
+sleep 3
+photo 2-ad
+with_banner=$(page_top)
+tap "설정"
+wait_for "먼저 볼 화면"
+sleep 1
+photo 2-ad-settings
+without_banner=$(page_top)
+echo "앱 화면이 시작하는 높이: 공고 $with_banner, 설정 $without_banner"
+if [ "$with_banner" -le "$((without_banner + 50))" ]; then
+  echo "::error::배너 자리가 공고 화면에 없거나, 설정에서 사라지지 않아요."
+  exit 1
 fi
+tap "진행 중"
+wait_for "공고문 보기"
 fi
 
 echo "== 지난 공고와 채용 시기"
-tap "채용 시기" # 방금 광고가 나왔으니 이번에는 바로 열려야 한다
+tap "채용 시기"
 wait_for "다음 달"
 photo 3-season
 back
@@ -428,5 +407,4 @@ if [[ "$crash" == *"$APP"* ]]; then
   echo "::error::앱이 멈춘 기록이 있어요."
   exit 1
 fi
-[ -z "$ad_failed" ] || { echo "::error::광고 닫기 말고는 모두 통과했어요."; exit 1; }
 echo "가상 폰 확인을 모두 통과했어요."
