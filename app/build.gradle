@@ -39,8 +39,13 @@ android {
         }
     }
 
+    // 광고는 시험용 앱(debug)에만 있어요. 스토어용 앱(release)은 src/release의 빈 Ads.java를 써요
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    debugImplementation "com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk:1.7.0"
 }

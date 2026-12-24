@@ -38,7 +38,8 @@ final class Alerts {
     private static final String TAG = "Alerts";
     private static final String HOST = "https://phylloxera-0921.github.io";
     private static final String CHANNEL = "new-jobs";
-    private static final int JOB_ID = 1;
+    // 광고 도구도 이 앱의 이름으로 1번부터 예약해서, 겹치지 않게 큰 번호를 쓴다
+    private static final int JOB_ID = 1_000_001;
     private static final int ALERT_ID = 1;
     private static final int KEEP = 3000; // 기억할 공고 번호의 수
     private static final long PERIOD = 3 * 60 * 60 * 1000L;

@@ -415,7 +415,8 @@
       margin-top: 0;
     }
 
-    #settings .document h3:not(:first-child) {
+    #settings .document h3:not(:first-child),
+    #settings #privacy-ads h3 {
       margin-top: 18px;
     }
 
@@ -557,6 +558,30 @@
       border-radius: 14px;
       background: #fff0c2;
       color: #5c4300;
+    }
+
+    /* 광고가 나오기 전에 잠깐 알려주는 화면 */
+    #ad-notice {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 24px;
+      background: var(--background);
+      text-align: center;
+    }
+
+    #ad-notice strong {
+      font-size: 20px;
+    }
+
+    #ad-notice small {
+      color: var(--text-soft);
+      font-size: 14px;
     }
 
     /* 분야 탭 */
@@ -1847,7 +1872,7 @@
     <div class="page" id="page-privacy" hidden>
       <div class="page-title"><button type="button" class="back" aria-label="뒤로">‹</button><h2>개인정보처리방침</h2></div>
       <div class="group document">
-        <p>이 앱은 이름, 이메일, 전화번호 같은 개인정보를 모으지 않아요. 회원가입, 광고, 이용 분석 기능도 없어요.</p>
+        <p>이 앱은 이름, 이메일, 전화번호 같은 개인정보를 모으지 않아요. 회원가입<span id="privacy-no-ads">, 광고</span>, 이용 분석 기능도 없어요.</p>
         <h3>휴대폰에만 저장하는 것</h3>
         <ul>
           <li>설정에서 고른 값과 직무 분야, 지역, "계약직 포함"</li>
@@ -1859,6 +1884,12 @@
         <p>공고 파일은 GitHub Pages에서 받아요. 이때 GitHub가 접속한 IP 주소를 보안을 위해 기록할 수 있어요. 개발자는 이 기록을 볼 수 없어요.</p>
         <p><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub 개인정보 안내 보기</a></p>
         <p>새 공고 알림을 켜면 앱을 열지 않아도 몇 시간마다 같은 파일을 받아서 휴대폰 안에서 비교해요. 알림을 끄면 멈춰요.</p>
+        <div id="privacy-ads" hidden>
+          <h3>광고</h3>
+          <p>이 시험용 앱에는 구글의 시험용 광고가 들어 있어요. "채용 시기"를 누를 때 하루에 한 번 나와요.</p>
+          <p>광고를 보여주려고 구글이 IP 주소(대략적인 위치를 알 수 있어요), 앱을 열고 누른 기록, 앱의 오류와 속도 정보, 휴대폰의 앱 구분 번호를 모아요. 광고 ID는 보내지 않게 막았어요.</p>
+          <p><a href="https://policies.google.com/privacy?hl=ko" target="_blank" rel="noopener noreferrer">구글 개인정보처리방침 보기</a></p>
+        </div>
         <h3>다른 사이트로 갈 때</h3>
         <p>"채용 사이트"나 "공고문 보기"를 누르면 그 기관의 사이트가 열려요. 그곳에서는 그 사이트의 개인정보처리방침을 따라요.</p>
         <h3>바뀔 때</h3>
@@ -1901,6 +1932,10 @@ SOFTWARE.</pre>
     <button type="button" id="show-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>설정</button>
   </nav>
 
+  <div id="ad-notice" role="status" hidden>
+    <strong>잠시 뒤 광고가 나와요</strong>
+    <small>하루에 한 번만 나와요.<br>광고를 닫으면 채용 시기가 보여요.</small>
+  </div>
   <script>
     const list = document.getElementById("job-list");
     const message = document.getElementById("message");
@@ -3291,9 +3326,47 @@ SOFTWARE.</pre>
       }
     });
 
+    // 광고: 시험용 앱에만 있어요. "채용 시기"를 누르면 하루에 한 번, 잠깐 안내한 다음 앱이 보여줘요
+    // 앱을 열자마자 나오지 않게, 다른 버튼을 두 번 넘게 누른 뒤에만
+    const adNotice = document.getElementById("ad-notice");
+    let taps = 0;
+    let adTimer = 0;
+
+    function hideAdNotice() {
+      clearTimeout(adTimer);
+      adNotice.hidden = true;
+    }
+
+    document.addEventListener("click", (event) => {
+      if (!event.isTrusted || !event.target.closest("button, a, select")) {
+        return;
+      }
+      taps += 1;
+      if (event.target.closest("#toggle-season") && screen !== "season" && taps > 2 && window.phoneApp?.adReady()) {
+        adNotice.hidden = false;
+        adTimer = setTimeout(() => {
+          // 그사이 앱을 내렸으면 보여주지 않기
+          if (document.hidden) {
+            hideAdNotice();
+            return;
+          }
+          window.phoneApp.showAd();
+          // 광고가 뜨면 앱이 hideAdNotice를 불러요. 문제가 생겨 못 부르면 스스로 닫기
+          adTimer = setTimeout(hideAdNotice, 3000);
+        }, 1500);
+      }
+    }, true);
+
+    if (window.phoneApp?.hasAds()) {
+      document.getElementById("privacy-ads").hidden = false;
+      document.getElementById("privacy-no-ads").hidden = true;
+    }
+
     // 휴대폰의 뒤로 버튼. 앱이 불러요. 뒤로 갈 곳이 없으면 false를 돌려주고, 그때는 앱이 닫혀요
     function goBack() {
-      if (!settings.hidden && pageDepth > 0) {
+      if (!adNotice.hidden) {
+        hideAdNotice();
+      } else if (!settings.hidden && pageDepth > 0) {
         history.back();
       } else if (settings.hidden && !document.getElementById("fields").hidden) {
         openFields(false);

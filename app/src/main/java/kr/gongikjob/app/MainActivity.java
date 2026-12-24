@@ -130,6 +130,7 @@ public class MainActivity extends Activity {
             Log.e("MainActivity", "알림 예약을 확인하지 못함", error);
         }
         Alerts.checkQuietly(this);
+        Ads.start(this);
         run("showAlerts");
     }
 
@@ -193,6 +194,22 @@ public class MainActivity extends Activity {
         public void openAlertSettings() {
             startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                     .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        }
+
+        @JavascriptInterface
+        public boolean hasAds() {
+            return Ads.INCLUDED;
+        }
+
+        @JavascriptInterface
+        public boolean adReady() {
+            return Ads.ready(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void showAd() {
+            runOnUiThread(() -> Ads.show(MainActivity.this,
+                    () -> runOnUiThread(() -> run("hideAdNotice"))));
         }
 
         /** 알림을 눌러서 열었으면 그 알림이 중앙인지 지방인지. 한 번 알려주면 잊는다. */

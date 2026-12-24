@@ -144,10 +144,56 @@ wait_for "경남·울산·부산"
 wait_for "공고 보기"
 photo 2-local
 
-echo "== 지난 공고와 채용 시기"
+echo "== 광고"
 tap "중앙"
 wait_for "공고문 보기"
-tap "채용 시기"
+# 광고는 인터넷 사정으로 안 올 수도 있다. 그때는 앱의 다른 확인을 계속한다
+ads_say() { local said; said=$(adb logcat -d -s Ads:V); [[ "$said" == *"$1"* ]]; }
+for _ in $(seq 20); do
+  ads_say "광고를 받아 둠" && break
+  sleep 2
+done
+if ads_say "광고를 받아 둠"; then
+  tap "채용 시기"
+  for _ in $(seq 10); do
+    ads_say "광고가 나옴" && break
+    sleep 1
+  done
+  ads_say "광고가 나옴" || { echo "::error::광고가 나오지 않았어요."; photo failed; adb logcat -d -s Ads:V AndroidRuntime:E | tail -20; exit 1; }
+  sleep 3
+  photo 2-ad
+  # 광고에 따라 닫기까지 몇 초 걸린다
+  for _ in $(seq 15); do
+    ads_say "광고를 닫음" && break
+    # 닫기 버튼이 보이면 누르고, 안 보이면 뒤로 버튼을 누른다
+    spot=$(read_screen && python3 - <<'PY'
+import re
+import xml.etree.ElementTree as tree
+for node in tree.parse("check/screen.xml").iter("node"):
+    if "close" in (node.get("text") + node.get("content-desc")).lower():
+        left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
+        if right > left and bottom > top:
+            print((left + right) // 2, (top + bottom) // 2)
+            break
+PY
+) || true
+    # 그사이 닫혔으면 뒤로 버튼이 앱에 눌리니 한 번 더 확인한다
+    ads_say "광고를 닫음" && break
+    if [ -n "$spot" ]; then adb shell input tap $spot; else adb shell input keyevent KEYCODE_BACK; fi
+    sleep 3
+  done
+  ads_say "광고를 닫음" || { echo "::error::광고가 닫히지 않아요."; photo failed; exit 1; }
+  echo "광고가 나오고 닫혔어요."
+  wait_for "다음 달"
+  tap "진행 중"
+  wait_for "공고문 보기"
+else
+  echo "::warning::광고를 받지 못해서 광고 확인을 건너뛰었어요."
+  adb logcat -d -s Ads:V | tail -5
+fi
+
+echo "== 지난 공고와 채용 시기"
+tap "채용 시기" # 오늘은 광고가 이미 나왔으니 바로 열려야 한다
 wait_for "다음 달"
 photo 3-season
 back
@@ -269,7 +315,7 @@ make_alert() {
   done
   [ -z "$(adb shell pidof "$APP" || true)" ] || echo "::warning::앱이 아직 켜져 있어요."
   adb shell "run-as $APP sed -i -e '/$1/s/ids&quot;:\[[^]]*\]/ids\&quot;:[]/g' -e 's/night&quot;:true/night\&quot;:false/' $prefs"
-  adb shell cmd jobscheduler run -f "$APP" 1
+  adb shell cmd jobscheduler run -f "$APP" 1000001
   local shown=""
   for _ in $(seq 20); do
     shown=$(adb shell dumpsys notification --noredact | grep -oE "\($2 [0-9]+개\)" | head -1 || true)
@@ -303,7 +349,7 @@ echo "알림을 누르니 지방 공고가 열렸어요."
 
 # 같은 공고를 또 알리지 않는지. 누른 알림은 사라졌으니 다시 생기면 안 된다
 adb shell input keyevent KEYCODE_HOME
-adb shell cmd jobscheduler run -f "$APP" 1
+adb shell cmd jobscheduler run -f "$APP" 1000001
 sleep 12
 if adb shell cmd notification list | grep -qF "|$APP|1|"; then
   echo "::error::알림이 사라지지 않았거나, 이미 알린 공고를 또 알렸어요."
