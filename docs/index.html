@@ -73,6 +73,46 @@
       --main: #3b4453;
     }
 
+    /* 아이콘 색: 바탕은 연한 분홍에서 하늘색으로, 고른 버튼은 진한 분홍에서 파랑으로 */
+    [data-color="mix"] {
+      --background: #f5f0fb;
+      --text: #221d33;
+      --text-soft: #4c4463;
+      --tab-background: rgba(255, 255, 255, 0.55);
+      --week: #dccbf4;
+      --main: #6f2fa8;
+      --red: #a80f26;
+    }
+
+    :root[data-color="mix"] {
+      --page: linear-gradient(to bottom right, #ffb8d3, #cfbff6, #a9dcf7);
+      --edges: #ffb8d3,#cfbff6,#a9dcf7;
+      --fill: linear-gradient(to bottom right, #c2266f, #2166c2);
+      --bar: rgba(233, 214, 246, 0.92);
+    }
+
+    :root[data-color="mix"] body {
+      background: none;
+    }
+
+    /* 아래로 내려도 바탕은 움직이지 않게 */
+    :root[data-color="mix"]::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: var(--page);
+      content: "";
+    }
+
+    /* 흰 카드 안에서는 비치는 흰색이 안 보여서 연보라로 */
+    :root[data-theme="light"][data-color="mix"] .job {
+      --tab-background: #eadff7;
+    }
+
+    .colors [data-color="mix"] {
+      --swatch: linear-gradient(to bottom right, #ff62a2, #2ebfec);
+    }
+
     /* 어두운 화면에서 바뀌는 색 */
     :root {
       --card: #ffffff;
@@ -99,6 +139,25 @@
       --week: #3d3559;
       --main: #b5a0ff;
       --red: #ff9e9e;
+    }
+
+    [data-theme="dark"][data-color="mix"],
+    [data-theme="dark"] [data-color="mix"] {
+      --background: #15121e;
+      --card: #231e30;
+      --text: #f0ebf8;
+      --text-soft: #beb4d2;
+      --tab-background: rgba(255, 255, 255, 0.12);
+      --week: #44385f;
+      --main: #ead2ff;
+      --red: #ff9e9e;
+    }
+
+    :root[data-theme="dark"][data-color="mix"] {
+      --page: linear-gradient(to bottom right, #45172f, #2a1f49, #0f3447);
+      --edges: #45172f,#2a1f49,#0f3447;
+      --fill: linear-gradient(to bottom right, #ff9ec4, #8fd3ff);
+      --bar: rgba(44, 31, 66, 0.92);
     }
 
     [data-theme="dark"][data-color="blue"],
@@ -205,7 +264,7 @@
     }
 
     .scopes button[aria-pressed="true"] {
-      background: var(--main);
+      background: var(--fill, var(--main));
       color: var(--on-main);
       font-weight: 700;
     }
@@ -414,7 +473,7 @@
     }
 
     .choice button[aria-pressed="true"] {
-      background: var(--main);
+      background: var(--fill, var(--main));
       color: var(--on-main);
       font-weight: 700;
     }
@@ -436,7 +495,7 @@
       height: 28px;
       border: 3px solid var(--card);
       border-radius: 50%;
-      background: var(--main);
+      background: var(--swatch, var(--main));
     }
 
     .colors button[aria-pressed="true"] span {
@@ -528,7 +587,7 @@
     }
 
     #fields button[aria-pressed="true"] {
-      background: var(--main);
+      background: var(--fill, var(--main));
       color: var(--on-main);
       font-weight: 700;
     }
@@ -663,7 +722,7 @@
     }
 
     .views button[aria-pressed="true"] span {
-      background: var(--main);
+      background: var(--fill, var(--main));
       color: var(--on-main);
       font-weight: 700;
     }
@@ -727,7 +786,7 @@
     #toggle-contract[aria-pressed="true"] span,
     #toggle-graduate[aria-pressed="true"] span,
     #toggle-frequent[aria-pressed="true"] span {
-      background: var(--main);
+      background: var(--fill, var(--main));
       color: var(--on-main);
       font-weight: 700;
     }
@@ -761,7 +820,7 @@
       margin: 0 auto 24px;
       padding: 0 20px;
       border-radius: 14px;
-      background: var(--main);
+      background: var(--fill, var(--main));
       color: var(--on-main);
       font-size: 16px;
       font-weight: 700;
@@ -878,7 +937,7 @@
     .new {
       padding: 0 8px;
       border-radius: 99px;
-      background: var(--main);
+      background: var(--fill, var(--main));
       color: var(--on-main);
       font-weight: 700;
       line-height: 21px;
@@ -1064,7 +1123,7 @@
       top: 0;
       z-index: 1;
       padding: 4px 0;
-      background: var(--background);
+      background: var(--bar, var(--background));
       font-size: 12px;
       font-weight: 700;
       text-align: center;
@@ -1111,7 +1170,7 @@
       top: 0;
       z-index: 2;
       padding: 4px 0;
-      background: var(--background);
+      background: var(--bar, var(--background));
     }
 
     .tablet .week-names {
@@ -1153,7 +1212,7 @@
       width: var(--line);
       margin: 0 auto;
       border-radius: 99px;
-      background: var(--main);
+      background: var(--fill, var(--main));
       color: var(--on-main);
     }
 
@@ -1677,6 +1736,7 @@
           <button type="button" id="color-green" data-color="green" aria-label="초록" aria-pressed="false"><span></span></button>
           <button type="button" id="color-pink" data-color="pink" aria-label="분홍" aria-pressed="false"><span></span></button>
           <button type="button" id="color-gray" data-color="gray" aria-label="회색" aria-pressed="false"><span></span></button>
+          <button type="button" id="color-mix" data-color="mix" aria-label="아이콘 색 (분홍·하늘)" aria-pressed="false"><span></span></button>
         </div>
       </div>
     </div>
@@ -2727,9 +2787,11 @@ SOFTWARE.</pre>
     // 시계가 있는 맨 위와 맨 아래도 화면과 같은 색으로. 앱에서는 앱에게 부탁해요
     function paintEdges() {
       const root = document.documentElement;
-      const background = getComputedStyle(root).getPropertyValue("--background").trim();
-      document.querySelector('meta[name="theme-color"]').content = background;
-      window.phoneApp?.paint(background, root.dataset.theme === "dark");
+      const style = getComputedStyle(root);
+      // 색이 여러 개면 쉼표로 이어서 보내요. 앱이 같은 그라데이션을 그려요
+      const edges = (style.getPropertyValue("--edges") || style.getPropertyValue("--background")).trim();
+      document.querySelector('meta[name="theme-color"]').content = edges.split(",")[0];
+      window.phoneApp?.paint(edges, root.dataset.theme === "dark");
     }
 
     // 다크 모드: 자동(휴대폰 설정대로), 끄기, 켜기
@@ -2753,7 +2815,7 @@ SOFTWARE.</pre>
     showTheme();
 
     // 색
-    const colors = ["purple", "blue", "green", "pink", "gray"];
+    const colors = ["purple", "blue", "green", "pink", "gray", "mix"];
     function showColor(color) {
       document.documentElement.dataset.color = color;
       press(colors.map((name) => `color-${name}`), `color-${color}`);

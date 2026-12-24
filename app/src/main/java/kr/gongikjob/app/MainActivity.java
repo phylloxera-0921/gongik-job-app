@@ -6,6 +6,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -30,7 +31,6 @@ public class MainActivity extends Activity {
     private static final String SITE = "https://phylloxera-0921.github.io/gongik-job/";
 
     private WebView web;
-    private FrameLayout frame;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,8 +47,7 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Phone(), "phoneApp");
 
-        frame = new FrameLayout(this);
-        frame.setBackgroundColor(getColor(R.color.background));
+        FrameLayout frame = new FrameLayout(this);
         frame.addView(web);
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
             avoidSystemBars(frame, insets);
@@ -113,20 +112,25 @@ public class MainActivity extends Activity {
     /** 화면(index.html)이 앱에게 부탁할 수 있는 일. */
     private class Phone {
 
-        /** 시계가 있는 맨 위와 맨 아래를 화면과 같은 색으로 칠한다. */
+        /** 시계가 있는 맨 위와 맨 아래를 화면과 같은 색으로 칠한다. 색이 여러 개면 "#ffb8d3,#a9dcf7"처럼 온다. */
         @JavascriptInterface
-        public void paint(String color, boolean dark) {
-            int background = Color.parseColor(color);
-            runOnUiThread(() -> paintEdges(background, dark));
+        public void paint(String edges, boolean dark) {
+            String[] names = edges.split(",");
+            // 그라데이션은 색이 두 개 이상이어야 해서, 하나면 같은 색을 두 번 넣는다
+            int[] colors = new int[Math.max(names.length, 2)];
+            for (int i = 0; i < colors.length; i++) {
+                colors[i] = Color.parseColor(names[Math.min(i, names.length - 1)].trim());
+            }
+            runOnUiThread(() -> paintEdges(colors, dark));
         }
     }
 
     @SuppressWarnings("deprecation")
-    private void paintEdges(int background, boolean dark) {
-        frame.setBackgroundColor(background);
-        web.setBackgroundColor(background);
+    private void paintEdges(int[] colors, boolean dark) {
+        getWindow().setBackgroundDrawable(new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors));
+        web.setBackgroundColor(colors[0]);
         if (Build.VERSION.SDK_INT < 35) {
-            getWindow().setStatusBarColor(background);
+            getWindow().setStatusBarColor(Color.TRANSPARENT); // 뒤에 칠한 색이 보이게
         }
         // 밝은 화면에서는 시계를 검게, 어두운 화면에서는 희게
         if (Build.VERSION.SDK_INT >= 30) {

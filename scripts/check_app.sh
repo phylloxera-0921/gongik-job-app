@@ -210,9 +210,19 @@ expect "앱에서 켜기" dark
 tap "설정"
 wait_for "먼저 볼 화면"
 photo 6-dark-settings
+tap "아이콘 색 (분홍·하늘)"
+sleep 1
+expect "아이콘 색, 어둡게" dark
+photo 6-mix-dark
 tap "자동"
 sleep 1
 expect "다시 자동" light
+tap "진행 중"
+wait_for "공고문 보기"
+photo 6-mix
+tap "설정"
+wait_for "먼저 볼 화면"
+tap "보라"
 
 echo "== 인터넷이 끊겼을 때"
 adb shell svc wifi disable
