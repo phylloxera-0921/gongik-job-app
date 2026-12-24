@@ -1,5 +1,6 @@
 package kr.gongikjob.app;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -57,7 +58,8 @@ public class MainActivity extends Activity {
         web.loadUrl(SITE);
     }
 
-    /** 안드로이드 12까지의 뒤로 버튼. */
+    /** 안드로이드 12까지의 뒤로 버튼. 13부터는 위에서 따로 받으니 검사 경고를 끈다. */
+    @SuppressLint("GestureBackNavigation")
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
