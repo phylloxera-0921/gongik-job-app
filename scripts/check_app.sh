@@ -69,21 +69,34 @@ wait_for() {
   exit 1
 }
 
+# 화면이 바뀌는 중이면 버튼의 위치가 아직 없을 수 있어서, 화면을 다시 읽으며 몇 번 찾는다
 tap() {
   local spot
-  spot=$(python3 - "$1" <<'PY'
+  for _ in $(seq 10); do
+    spot=""
+    if read_screen; then
+      spot=$(python3 - "$1" <<'PY'
 import re, sys
 import xml.etree.ElementTree as tree
 for node in tree.parse("check/screen.xml").iter("node"):
     if sys.argv[1] in (node.get("text"), node.get("content-desc")):
-        left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+        left, top, right, bottom = map(int, re.findall(r"-?\d+", node.get("bounds")))
         if right > left and bottom > top:
             print((left + right) // 2, (top + bottom) // 2)
             break
 PY
 )
-  [ -n "$spot" ] || { echo "::error::'$1'을 누를 수 없어요."; exit 1; }
-  adb shell input tap $spot
+    fi
+    if [ -n "$spot" ]; then
+      adb shell input tap $spot
+      return
+    fi
+    sleep 2
+  done
+  echo "::error::'$1'을 누를 수 없어요."
+  grep -oE '(text|content-desc)="[^"]+"[^>]*bounds="[^"]+"' check/screen.xml | sed -E 's/" .*bounds=/" bounds=/' | tail -30 || true
+  adb exec-out screencap -p > check/failed.png
+  exit 1
 }
 
 start_app() {
