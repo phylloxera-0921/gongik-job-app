@@ -10,7 +10,7 @@ export PATH="$SDK/cmdline-tools/latest/bin:$SDK/emulator:$SDK/platform-tools:$PA
 mkdir -p check
 
 sudo chmod 666 /dev/kvm
-yes 2>/dev/null | sdkmanager --install emulator platform-tools "$IMAGE" > check/sdk.txt || { tail -5 check/sdk.txt; exit 1; }
+sdkmanager --install emulator platform-tools "$IMAGE" < <(yes 2>/dev/null) > check/sdk.txt || { tail -5 check/sdk.txt; exit 1; }
 echo no | avdmanager create avd --force -n phone -k "$IMAGE" -d pixel_6 > /dev/null
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > check/emulator.txt 2>&1 &
 trap 'adb logcat -d > check/log.txt 2>/dev/null || true; adb emu kill > /dev/null 2>&1 || true' EXIT
@@ -34,6 +34,7 @@ wait_for() {
     sleep 2
   done
   echo "::error::화면에 '$1'이 나오지 않았어요."
+  grep -oE '(text|content-desc)="[^"]+"' check/screen.xml | head -40 || true
   adb exec-out screencap -p > check/failed.png
   exit 1
 }
