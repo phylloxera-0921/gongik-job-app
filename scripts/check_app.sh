@@ -3,7 +3,7 @@
 set -euo pipefail
 
 APK=$1
-APP=io.github.phylloxera0921.gongikjob.test
+APP=kr.gongikjob.app.test
 IMAGE="system-images;android-36;google_apis;x86_64"
 SDK=${ANDROID_HOME:?}
 export PATH="$SDK/cmdline-tools/latest/bin:$SDK/emulator:$SDK/platform-tools:$PATH"
@@ -84,7 +84,7 @@ PY
   adb shell input tap $spot
 }
 
-adb shell am start -W -n "$APP/io.github.phylloxera0921.gongikjob.MainActivity"
+adb shell am start -W -n "$APP/kr.gongikjob.app.MainActivity"
 wait_for "공고 보기"
 adb exec-out screencap -p > check/central.png
 

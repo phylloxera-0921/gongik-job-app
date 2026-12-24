@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace = "io.github.phylloxera0921.gongikjob"
+    namespace = "kr.gongikjob.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "io.github.phylloxera0921.gongikjob"
+        applicationId = "kr.gongikjob.app"
         minSdk = 26 // 안드로이드 8부터
         targetSdk = 36
         // GitHub에서 만들 때마다 1씩 커져서, 전에 깐 앱 위에 새로 깔 수 있어요

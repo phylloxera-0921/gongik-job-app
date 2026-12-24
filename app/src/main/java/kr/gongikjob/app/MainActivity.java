@@ -1,4 +1,4 @@
-package io.github.phylloxera0921.gongikjob;
+package kr.gongikjob.app;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
