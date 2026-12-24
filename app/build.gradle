@@ -12,7 +12,7 @@ android {
         targetSdk = 36
         // GitHub에서 만들 때마다 1씩 커져서, 전에 깐 앱 위에 새로 깔 수 있어요
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
-        versionName = "0.1"
+        versionName = "1.0" // 스토어에 새로 올릴 때마다 바꿔요 (1.1, 1.2, ...)
     }
 
     signingConfigs {
@@ -23,12 +23,24 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // 스토어용 서명. "스토어용 앱 만들기"에서만 암호를 풀어서 쓰고, 비밀번호는 GitHub Secrets에 있어요
+        if (System.getenv("STORE_PASSWORD")) {
+            store {
+                storeFile = rootProject.file("store.keystore")
+                storePassword = System.getenv("STORE_PASSWORD")
+                keyAlias = "store"
+                keyPassword = System.getenv("STORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         debug {
             // 나중에 나올 스토어용 앱과 따로 깔리게 해요
             applicationIdSuffix = ".test"
+        }
+        release {
+            signingConfig = signingConfigs.findByName("store")
         }
     }
 

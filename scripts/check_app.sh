@@ -3,7 +3,9 @@
 set -euo pipefail
 
 APK=$1
-APP=kr.gongikjob.app.test
+APP=${2:-kr.gongikjob.app.test} # 스토어용 앱은 kr.gongikjob.app
+STORE=""
+[ "$APP" = kr.gongikjob.app ] && STORE=yes
 IMAGE="system-images;android-36;google_apis;x86_64"
 SDK=${ANDROID_HOME:?}
 export PATH="$SDK/cmdline-tools/latest/bin:$SDK/emulator:$SDK/platform-tools:$PATH"
@@ -144,8 +146,19 @@ wait_for "경남·울산·부산"
 wait_for "공고 보기"
 photo 2-local
 
-echo "== 광고"
 ad_failed=""
+if [ -n "$STORE" ]; then
+echo "== 광고가 없는지"
+tap "중앙"
+wait_for "공고문 보기"
+package=$(adb shell dumpsys package "$APP")
+if grep -qiE 'gms.ads|mobile.sdk|permission.AD_ID' <<< "$package"; then
+  echo "::error::스토어용 앱에 광고 도구가 들어 있어요."
+  exit 1
+fi
+echo "광고 도구가 없어요."
+else
+echo "== 광고"
 # 전체 화면을 처음 볼 때 나오는 안드로이드의 안내 창이 광고를 가리지 않게 한다
 adb shell settings put secure immersive_mode_confirmations confirmed
 tap "중앙"
@@ -202,6 +215,7 @@ PY
 else
   echo "::warning::광고를 받지 못해서 광고 확인을 건너뛰었어요."
   adb logcat -d -s Ads:V | tail -5
+fi
 fi
 
 echo "== 지난 공고와 채용 시기"
@@ -305,6 +319,18 @@ tap "새 공고 알림"
 tap "Allow" # 휴대폰이 알림을 허용할지 묻는 창
 wait_for "알림 받을 공고"
 photo 6-alert-settings
+if [ -n "$STORE" ]; then
+# 스토어용 앱은 안의 기록을 볼 수 없어서, 몇 시간마다 확인하는 예약이 생겼는지만 본다
+planned=""
+for _ in $(seq 10); do
+  planned=$(adb shell dumpsys jobscheduler "$APP" | grep -c "AlertJob" || true)
+  [ "${planned:-0}" = 0 ] || break
+  sleep 2
+done
+[ "${planned:-0}" != 0 ] || { echo "::error::새 공고를 확인하는 예약이 없어요."; exit 1; }
+echo "새 공고를 확인하는 예약이 있어요."
+sleep 6 # 화면에서 고른 것이 저장될 때까지
+else
 prefs=shared_prefs/alerts.xml
 saved=""
 for _ in $(seq 20); do
@@ -368,6 +394,7 @@ if adb shell cmd notification list | grep -qF "|$APP|1|"; then
   exit 1
 fi
 echo "같은 공고는 다시 알리지 않았어요."
+fi
 
 echo "== 인터넷이 끊겼을 때"
 adb shell svc wifi disable

@@ -1,0 +1,90 @@
+name: 스토어용 앱 만들기
+
+# 버튼을 누르면 구글 플레이에 올릴 파일(AAB)을 만들고, 같은 앱을 가상 폰에서 확인한 다음 Releases에 올려요
+# 스토어에 직접 올리지는 않아요
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write # Releases에 올리기, 처음 한 번 서명 파일 저장하기
+
+concurrency:
+  group: store-app
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: 개인정보처리방침이 앱과 웹에서 같은지
+        run: |
+          python3 scripts/make_privacy.py
+          git diff --exit-code docs/privacy.html || { echo "::error::python3 scripts/make_privacy.py 를 돌려서 저장해 주세요."; exit 1; }
+
+      - name: 서명 준비하기
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: bash scripts/store_key.sh
+
+      # 만든 서명을 잃어버리지 않게, 암호를 건 파일을 바로 저장해요
+      - name: 새로 만든 서명 저장하기
+        run: |
+          git add store.keystore.enc
+          if ! git diff --cached --quiet; then
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "Add the encrypted store signing key"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
+
+      - name: 앱 파일 만들기
+        id: build
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          for try in 1 2 3; do
+            ./gradlew --no-daemon bundleRelease assembleRelease 2>&1 | tee build.txt && break
+            if [ "$try" = 3 ] || ! grep -qE 'status code (429|5[0-9][0-9])|timed out|Connection reset' build.txt; then
+              exit 1
+            fi
+            echo "::warning::부품을 받지 못해서 1분 뒤에 다시 해요."
+            sleep 60
+          done
+          cp app/build/outputs/bundle/release/app-release.aab gongik-job-store.aab
+          cp app/build/outputs/apk/release/app-release.apk store-check.apk
+          ls -l gongik-job-store.aab store-check.apk
+
+      - name: 서명 지우기
+        if: ${{ always() }}
+        run: rm -f store.keystore
+
+      - name: 가상 폰에서 열어 보기
+        id: check
+        timeout-minutes: 15
+        run: bash scripts/check_app.sh store-check.apk kr.gongikjob.app
+
+      - name: Releases에 올리기
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CHECK: ${{ steps.check.outcome }}
+        run: |
+          shopt -s nullglob
+          title="스토어용 앱 $GITHUB_RUN_NUMBER"
+          notes="gongik-job-store.aab는 구글 플레이에 올리는 파일이에요. 휴대폰에 바로 설치할 수 없어요."
+          if [ "$CHECK" != success ]; then
+            title="$title (자동 확인 실패)"
+            notes="가상 폰 확인을 통과하지 못했어요. 스토어에 올리지 말고 로그를 먼저 확인하세요."
+          fi
+          gh release create "store-$GITHUB_RUN_NUMBER" gongik-job-store.aab check/*.png check/log*.txt --prerelease --target "$GITHUB_SHA" \
+            --title "$title" --notes "$notes"
