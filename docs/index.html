@@ -350,39 +350,6 @@
       box-shadow: 0 0 0 3px var(--main);
     }
 
-    /* 켜고 끄는 스위치 */
-    .switch {
-      display: flex;
-      align-items: center;
-      width: 52px;
-      height: 44px;
-    }
-
-    .switch span {
-      width: 52px;
-      height: 30px;
-      padding: 3px;
-      border-radius: 15px;
-      background: #8d8a96;
-    }
-
-    .switch span::before {
-      display: block;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: #ffffff;
-      content: "";
-    }
-
-    .switch[aria-checked="true"] span {
-      background: var(--main);
-    }
-
-    .switch[aria-checked="true"] span::before {
-      margin-left: 22px;
-    }
-
     /* 노란 안내 상자 */
     .notice {
       margin: 6px 12px 8px;
@@ -692,6 +659,23 @@
       padding: 24px 16px;
       color: var(--text-soft);
       text-align: center;
+    }
+
+    #retry {
+      display: block;
+      min-width: 160px;
+      height: 48px;
+      margin: 0 auto 24px;
+      padding: 0 20px;
+      border-radius: 14px;
+      background: var(--main);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    #retry[hidden] {
+      display: none;
     }
 
     /* 공고 카드 */
@@ -1490,6 +1474,7 @@
   </div>
   <p id="local-note" hidden>거주지 제한 표시가 없어도 공고문에 조건이 있을 수 있어요. 지원 전에 꼭 확인해 주세요.</p>
   <p id="message" role="status">공고를 불러오는 중이에요.</p>
+  <button type="button" id="retry" hidden>다시 불러오기</button>
   <ul id="job-list"></ul>
   <section id="season" aria-label="채용 시기" hidden>
     <div id="season-months" hidden></div>
@@ -1551,29 +1536,6 @@
           <button type="button" id="color-pink" data-color="pink" aria-label="분홍" aria-pressed="false"><span></span></button>
           <button type="button" id="color-gray" data-color="gray" aria-label="회색" aria-pressed="false"><span></span></button>
         </div>
-      </div>
-    </div>
-    </div>
-    <div class="block">
-    <h3>알림</h3>
-    <div class="group">
-      <div class="setting">
-        <span id="alert-name">새 공고 알림</span>
-        <button type="button" class="switch" id="alert" role="switch" aria-checked="false" aria-labelledby="alert-name" aria-describedby="alert-note"><span></span></button>
-        <small id="alert-note">아직 준비 중이에요. 켜 두면 고른 것만 기억하고, 알림은 오지 않아요.</small>
-      </div>
-      <div class="setting alert-option" hidden>
-        <span>알림 받을 공고</span>
-        <div class="choice" role="group" aria-label="알림 받을 공고">
-          <button type="button" id="alert-both" aria-pressed="true">둘 다</button>
-          <button type="button" id="alert-central" aria-pressed="false">중앙</button>
-          <button type="button" id="alert-local" aria-pressed="false">지방</button>
-        </div>
-      </div>
-      <div class="setting alert-option" hidden>
-        <span id="night-name">밤에는 알림 안 받기</span>
-        <button type="button" class="switch" id="alert-night" role="switch" aria-checked="true" aria-labelledby="night-name" aria-describedby="night-note"><span></span></button>
-        <small id="night-note">밤 10시부터 아침 8시까지</small>
       </div>
     </div>
     </div>
@@ -1741,6 +1703,8 @@ SOFTWARE.</pre>
     let loadCount = 0;
     let jobs = [];
     let loaded = false;
+    let loadedAt = 0; // 공고를 마지막으로 불러온 시각
+    const retry = document.getElementById("retry");
     let firstSeen = {};
     // 잡알리오 공고 주소. 휴대폰에서 PC 주소를 열면 공고가 아니라 검색 화면으로 가서 따로 써요
     const noticeUrls = {
@@ -2632,38 +2596,6 @@ SOFTWARE.</pre>
     }
     showColor(colors.includes(load("color")) ? load("color") : "purple");
 
-    // 알림 설정. 지금은 고른 것만 기억해요. 실제 알림은 앱에서 만들어야 해요
-    function setUpSwitch(id, first, onChange) {
-      const button = document.getElementById(id);
-      const show = (on) => {
-        button.setAttribute("aria-checked", on);
-        onChange(on);
-      };
-      button.addEventListener("click", () => {
-        const on = button.getAttribute("aria-checked") !== "true";
-        save(id, on);
-        show(on);
-      });
-      show((load(id) ?? String(first)) === "true");
-    }
-
-    // 알림을 켰을 때만 자세한 설정 보여주기
-    setUpSwitch("alert", false, (on) => {
-      for (const option of settings.querySelectorAll(".alert-option")) {
-        option.hidden = !on;
-      }
-    });
-    setUpSwitch("alert-night", true, () => {});
-
-    const alertScopes = ["alert-both", "alert-central", "alert-local"];
-    for (const id of alertScopes) {
-      document.getElementById(id).addEventListener("click", () => {
-        save("alert-scope", id);
-        press(alertScopes, id);
-      });
-    }
-    press(alertScopes, alertScopes.includes(load("alert-scope")) ? load("alert-scope") : "alert-both");
-
     function openScreen(name) {
       screen = name;
       showMenu();
@@ -2803,15 +2735,30 @@ SOFTWARE.</pre>
       showJobs();
     });
 
+    // 공고 파일 읽기. 인터넷이 잠깐 끊겼을 수 있으니 1초, 3초 쉬고 두 번 더 해보기
+    async function readFile(path) {
+      for (const wait of [1000, 3000, 0]) {
+        try {
+          const response = await fetch(path, { cache: "no-cache" });
+          if (!response.ok) {
+            throw new Error("파일을 읽지 못함: " + response.status);
+          }
+          return await response.json();
+        } catch (error) {
+          if (!wait) {
+            throw error;
+          }
+          console.warn(path, error);
+          await new Promise((done) => setTimeout(done, wait));
+        }
+      }
+    }
+
     // 고른 분야의 무기계약직·비정규직 공고. 읽지 못해도 다른 공고는 보여줄 수 있게 빈 목록으로 하기
     async function loadContracts() {
       try {
-        const response = await fetch(contractFile, { cache: "no-cache" });
-        if (!response.ok) {
-          throw new Error("파일을 읽지 못함: " + response.status);
-        }
         const { name } = fields[currentField];
-        return (await response.json()).filter((job) => job.fields.includes(name));
+        return (await readFile(contractFile)).filter((job) => job.fields.includes(name));
       } catch (error) {
         console.error(error);
         return null;
@@ -2827,6 +2774,7 @@ SOFTWARE.</pre>
       frequentButton.hidden = true;
       season.hidden = true;
       list.replaceChildren();
+      retry.hidden = true;
       message.textContent = "공고를 불러오는 중이에요.";
       message.hidden = false;
       showJobs();
@@ -2834,11 +2782,7 @@ SOFTWARE.</pre>
       try {
         const files = scope === "local" ? local : { file: fields[currentField].file, history: "/gongik-job/data/history.json" };
         const contractLoad = scope === "central" && screen !== "past" ? loadContracts() : null;
-        const response = await fetch(screen === "now" ? files.file : files.history, { cache: "no-cache" });
-        if (!response.ok) {
-          throw new Error("파일을 읽지 못함: " + response.status);
-        }
-        const data = await response.json();
+        const data = await readFile(screen === "now" ? files.file : files.history);
         const contracts = await contractLoad;
         // 불러오는 동안 다른 버튼을 눌러 새로 불러왔으면 이 결과는 버리기
         if (count !== loadCount) {
@@ -2846,6 +2790,7 @@ SOFTWARE.</pre>
         }
         jobs = data;
         loaded = true;
+        loadedAt = Date.now();
         if (screen === "now") {
           rememberJobs(contracts);
         }
@@ -2858,7 +2803,8 @@ SOFTWARE.</pre>
         if (count !== loadCount) {
           return;
         }
-        message.textContent = "공고를 불러오지 못했어요. 새로고침해 주세요.";
+        message.textContent = "공고를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.";
+        retry.hidden = false;
       }
     }
 
@@ -2868,11 +2814,7 @@ SOFTWARE.</pre>
       const asked = scope;
       document.getElementById("stale-notice").hidden = true;
       try {
-        const response = await fetch(scope === "local" ? local.status : "/gongik-job/data/status.json", { cache: "no-cache" });
-        if (!response.ok) {
-          throw new Error("파일을 읽지 못함: " + response.status);
-        }
-        const status = await response.json();
+        const status = await readFile(scope === "local" ? local.status : "/gongik-job/data/status.json");
         // 불러오는 동안 중앙과 지방을 바꿨으면 이 결과는 버리기
         if (asked !== scope) {
           return;
@@ -2945,9 +2887,36 @@ SOFTWARE.</pre>
       });
     }
 
+    function loadAll() {
+      loadJobs();
+      loadStatus();
+    }
+
+    retry.addEventListener("click", loadAll);
+
+    // 앱을 닫지 않고 두었다가 30분 넘게 지나서 다시 보면 새로 불러오기
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && loaded && Date.now() - loadedAt > 30 * 60 * 1000) {
+        loadAll();
+      }
+    });
+
+    // 휴대폰의 뒤로 버튼. 앱이 불러요. 뒤로 갈 곳이 없으면 false를 돌려주고, 그때는 앱이 닫혀요
+    function goBack() {
+      if (!settings.hidden && pageDepth > 0) {
+        history.back();
+      } else if (settings.hidden && !document.getElementById("fields").hidden) {
+        openFields(false);
+      } else if (!settings.hidden || screen !== "now") {
+        document.getElementById("show-now").click();
+      } else {
+        return false;
+      }
+      return true;
+    }
+
     showDevice();
-    loadJobs();
-    loadStatus();
+    loadAll();
   </script>
 </body>
 </html>

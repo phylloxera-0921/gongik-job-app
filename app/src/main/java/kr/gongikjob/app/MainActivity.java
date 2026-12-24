@@ -15,6 +15,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
 
 import java.io.IOException;
 
@@ -47,7 +48,41 @@ public class MainActivity extends Activity {
         });
         setContentView(frame);
 
+        // 안드로이드 13부터는 뒤로 버튼을 이렇게 받는다
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
+        }
+
         web.loadUrl(SITE);
+    }
+
+    /** 안드로이드 12까지의 뒤로 버튼. */
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        goBack();
+    }
+
+    /** 화면 안에서 뒤로 갈 곳이 있으면 가고, 없으면 앱을 내린다. */
+    private void goBack() {
+        web.evaluateJavascript("typeof goBack === 'function' && goBack()", (moved) -> {
+            if (!"true".equals(moved)) {
+                moveTaskToBack(true);
+            }
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        web.onPause();
+        super.onPause();
     }
 
     /** 화면이 시계, 아래쪽 버튼, 키보드에 가려지지 않게 한다. */

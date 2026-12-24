@@ -63,6 +63,8 @@ wait_for() {
   done
   echo "::error::화면에 '$1'이 나오지 않았어요."
   grep -oE '(text|content-desc)="[^"]+"' check/screen.xml | head -40 || true
+  echo "--- 화면이 남긴 말"
+  adb logcat -d | grep -iE 'chromium.*CONSOLE' | tail -15 || true
   adb exec-out screencap -p > check/failed.png
   exit 1
 }
@@ -84,28 +86,111 @@ PY
   adb shell input tap $spot
 }
 
-adb shell am start -W -n "$APP/kr.gongikjob.app.MainActivity"
-wait_for "공고 보기"
-adb exec-out screencap -p > check/central.png
+start_app() {
+  adb shell am force-stop "$APP"
+  adb shell am start -W -n "$APP/kr.gongikjob.app.MainActivity"
+}
 
+photo() {
+  adb exec-out screencap -p > "check/$1.png"
+}
+
+in_front() {
+  # 끝까지 읽은 다음 찾는다. 중간에 끊으면 pipefail 때문에 실패로 보인다
+  local state
+  state=$(adb shell dumpsys activity activities)
+  state=$(grep -E 'topResumedActivity|mResumedActivity' <<< "$state" || true)
+  [[ "$state" == *"$APP"* ]]
+}
+
+back() {
+  adb shell input keyevent KEYCODE_BACK
+  sleep 1
+}
+
+online() {
+  local state
+  state=$(adb shell dumpsys connectivity)
+  [[ "$state" == *VALIDATED* ]]
+}
+
+for _ in $(seq 30); do
+  online && break
+  sleep 2
+done
+online && echo "가상 폰이 인터넷에 연결됐어요." || echo "::warning::가상 폰의 인터넷 연결을 확인하지 못했어요."
+
+echo "== 공고가 나오는지"
+start_app
+wait_for "공고문 보기"
+photo 1-central
+
+echo "== 지방"
 tap "지방"
 wait_for "경남·울산·부산"
-adb exec-out screencap -p > check/local.png
-
-tap "중앙"
-sleep 2
 wait_for "공고 보기"
-tap "공고 보기"
+photo 2-local
+
+echo "== 지난 공고와 채용 시기"
+tap "중앙"
+wait_for "공고문 보기"
+tap "채용 시기"
+wait_for "다음 달"
+photo 3-season
+back
+wait_for "공고문 보기"
+
+echo "== 설정과 뒤로 버튼"
+tap "설정"
+wait_for "먼저 볼 화면"
+photo 4-settings
+tap "앱 정보"
+wait_for "개인정보처리방침"
+tap "공고 출처"
+wait_for "안내"
+back
+wait_for "개인정보처리방침"
+back
+wait_for "먼저 볼 화면"
+back
+wait_for "공고문 보기"
+in_front || { echo "::error::뒤로 버튼에 앱이 너무 일찍 닫혔어요."; exit 1; }
+back
+sleep 2
+if in_front; then
+  echo "::error::첫 화면에서 뒤로 버튼을 눌러도 앱이 닫히지 않아요."
+  exit 1
+fi
+
+echo "== 인터넷이 끊겼을 때"
+adb shell svc wifi disable
+adb shell svc data disable
+sleep 3
+start_app
+wait_for "다시 불러오기"
+photo 5-offline
+adb shell svc wifi enable
+adb shell svc data enable
+# 다시 연결되는 데 시간이 걸려서, 버튼이 보이면 다시 누른다
+for _ in $(seq 10); do
+  sleep 4
+  read_screen || continue
+  grep -q '"공고문 보기"' check/screen.xml && break
+  grep -q '"다시 불러오기"' check/screen.xml && tap "다시 불러오기"
+done
+wait_for "공고문 보기"
+
+echo "== 공고 링크"
+tap "공고문 보기"
 sleep 5
-adb exec-out screencap -p > check/link.png
-front=$(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity')
-echo "링크를 누른 뒤 맨 앞 화면: $front"
-if [[ "$front" == *"$APP"* ]]; then
+photo 6-link
+if in_front; then
   echo "::error::공고 링크가 브라우저로 열리지 않았어요."
   exit 1
 fi
 
-if adb logcat -d -b crash | grep -q "$APP"; then
+crash=$(adb logcat -d -b crash)
+if [[ "$crash" == *"$APP"* ]]; then
   echo "::error::앱이 멈춘 기록이 있어요."
   exit 1
 fi
