@@ -5,6 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
   <title>앱 연습용 - 공기업 채용 공고</title>
+  <meta name="theme-color" content="#f2f0f8">
+  <script>
+    // 화면을 그리기 전에 색부터 정해서, 어두운 화면이 하얗게 번쩍이지 않게 하기
+    (() => {
+      let theme = null;
+      let color = null;
+      try {
+        theme = localStorage.getItem("app-theme");
+        color = localStorage.getItem("app-color");
+      } catch (error) {
+        console.error(error);
+      }
+      const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.dataset.color = color || "purple";
+    })();
+  </script>
   <style>
     /* 자주 쓰는 색 */
     :root,
@@ -54,6 +71,82 @@
       --tab-background: #e1e4e9;
       --week: #cbd0d8;
       --main: #3b4453;
+    }
+
+    /* 어두운 화면에서 바뀌는 색 */
+    :root {
+      --card: #ffffff;
+      --raised: #ffffff;
+      --on-main: #ffffff;
+      --dots: rgba(50, 40, 80, 0.4);
+    }
+
+    [data-theme="dark"] {
+      --card: #211e2d;
+      --raised: rgba(255, 255, 255, 0.08);
+      --on-main: #16131f;
+      --dots: rgba(255, 255, 255, 0.25);
+      color-scheme: dark;
+    }
+
+    [data-theme="dark"][data-color="purple"],
+    [data-theme="dark"] [data-color="purple"] {
+      --background: #14121c;
+      --card: #211e2d;
+      --text: #ece9f5;
+      --text-soft: #a9a2bf;
+      --tab-background: #2e2a3e;
+      --week: #3d3559;
+      --main: #b5a0ff;
+      --red: #ff9e9e;
+    }
+
+    [data-theme="dark"][data-color="blue"],
+    [data-theme="dark"] [data-color="blue"] {
+      --background: #10151d;
+      --card: #1a222e;
+      --text: #e6edf7;
+      --text-soft: #9db0c8;
+      --tab-background: #243040;
+      --week: #2c415f;
+      --main: #8ab8ff;
+      --red: #ff9e9e;
+    }
+
+    [data-theme="dark"][data-color="green"],
+    [data-theme="dark"] [data-color="green"] {
+      --background: #101713;
+      --card: #1a241e;
+      --text: #e5f0e9;
+      --text-soft: #9db5a6;
+      --tab-background: #25332b;
+      --week: #2c4a39;
+      --main: #7fd6a3;
+      --red: #ff9e9e;
+    }
+
+    [data-theme="dark"][data-color="pink"],
+    [data-theme="dark"] [data-color="pink"] {
+      --background: #1a1216;
+      --card: #281c22;
+      --text: #f6e8ee;
+      --text-soft: #c2a3b0;
+      --tab-background: #38272f;
+      --week: #553341;
+      --main: #ff9dc0;
+      --red: #ff9e9e;
+    }
+
+    [data-theme="dark"][data-color="gray"],
+    [data-theme="dark"] [data-color="gray"] {
+      --background: #131416;
+      --card: #1f2124;
+      --text: #eaecef;
+      --text-soft: #a7acb5;
+      --tab-background: #2c2f34;
+      --week: #3c4149;
+      --main: #c3cad6;
+      --red: #ff9e9e;
     }
 
     * {
@@ -113,7 +206,7 @@
 
     .scopes button[aria-pressed="true"] {
       background: var(--main);
-      color: #ffffff;
+      color: var(--on-main);
       font-weight: 700;
     }
 
@@ -145,7 +238,7 @@
       display: flex;
       justify-content: center;
       padding-bottom: env(safe-area-inset-bottom);
-      background: #ffffff;
+      background: var(--card);
       box-shadow: 0 -1px 6px rgba(0, 0, 0, 0.1);
     }
 
@@ -200,7 +293,7 @@
 
     .group {
       border-radius: 16px;
-      background: #ffffff;
+      background: var(--card);
     }
 
     .setting {
@@ -322,7 +415,7 @@
 
     .choice button[aria-pressed="true"] {
       background: var(--main);
-      color: #ffffff;
+      color: var(--on-main);
       font-weight: 700;
     }
 
@@ -341,7 +434,7 @@
     .colors span {
       width: 28px;
       height: 28px;
-      border: 3px solid #ffffff;
+      border: 3px solid var(--card);
       border-radius: 50%;
       background: var(--main);
     }
@@ -378,7 +471,7 @@
     }
 
     .tabs button[aria-pressed="true"] {
-      background: #ffffff;
+      background: var(--raised);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
       color: var(--main);
       font-weight: 700;
@@ -401,7 +494,7 @@
       height: 44px;
       padding: 0 12px;
       border-radius: 14px;
-      background: #ffffff;
+      background: var(--card);
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
       color: var(--main);
       font-size: 15px;
@@ -422,7 +515,7 @@
       margin: 6px 12px 4px;
       padding: 12px;
       border-radius: 16px;
-      background: #ffffff;
+      background: var(--card);
     }
 
     #fields button {
@@ -436,7 +529,7 @@
 
     #fields button[aria-pressed="true"] {
       background: var(--main);
-      color: #ffffff;
+      color: var(--on-main);
       font-weight: 700;
     }
 
@@ -571,7 +664,7 @@
 
     .views button[aria-pressed="true"] span {
       background: var(--main);
-      color: #ffffff;
+      color: var(--on-main);
       font-weight: 700;
     }
 
@@ -635,7 +728,7 @@
     #toggle-graduate[aria-pressed="true"] span,
     #toggle-frequent[aria-pressed="true"] span {
       background: var(--main);
-      color: #ffffff;
+      color: var(--on-main);
       font-weight: 700;
     }
 
@@ -648,7 +741,7 @@
       padding: 0 14px;
       border: 1px solid #8a82a3;
       border-radius: 14px;
-      background: #ffffff;
+      background: var(--card);
       color: inherit;
       font: inherit;
       font-size: 16px;
@@ -669,7 +762,7 @@
       padding: 0 20px;
       border-radius: 14px;
       background: var(--main);
-      color: #ffffff;
+      color: var(--on-main);
       font-size: 16px;
       font-weight: 700;
     }
@@ -689,7 +782,7 @@
       margin-bottom: 8px;
       padding: 9px 16px 10px;
       border-radius: 18px;
-      background: #ffffff;
+      background: var(--card);
       color: inherit;
       text-decoration: none;
     }
@@ -699,7 +792,7 @@
       overflow: hidden;
       margin-bottom: 8px;
       border-radius: 18px;
-      background: #ffffff;
+      background: var(--card);
     }
 
     .job .card {
@@ -786,7 +879,7 @@
       padding: 0 8px;
       border-radius: 99px;
       background: var(--main);
-      color: #ffffff;
+      color: var(--on-main);
       font-weight: 700;
       line-height: 21px;
     }
@@ -985,7 +1078,7 @@
       padding-bottom: 4px;
       border-radius: 10px;
       /* 날짜 줄만 진하게 칠해서 위아래 주를 구별하기 */
-      background: linear-gradient(var(--week) calc(var(--line) + 1px), #ffffff calc(var(--line) + 1px));
+      background: linear-gradient(var(--week) calc(var(--line) + 1px), var(--card) calc(var(--line) + 1px));
       position: relative;
       isolation: isolate;
     }
@@ -994,7 +1087,7 @@
     .week::before {
       position: absolute;
       inset: calc(var(--line) + 1px) 0 0;
-      background: linear-gradient(to right, transparent calc(100% - 1px), rgba(50, 40, 80, 0.4) 0) 0 0 / calc(100% / 7) 100%;
+      background: linear-gradient(to right, transparent calc(100% - 1px), var(--dots) 0) 0 0 / calc(100% / 7) 100%;
       clip-path: inset(0 2px 0 0);
       -webkit-mask: repeating-linear-gradient(#000000 0 3px, transparent 3px 6px);
       mask: repeating-linear-gradient(#000000 0 3px, transparent 3px 6px);
@@ -1061,7 +1154,7 @@
       margin: 0 auto;
       border-radius: 99px;
       background: var(--main);
-      color: #ffffff;
+      color: var(--on-main);
     }
 
     .sunday {
@@ -1106,7 +1199,7 @@
     /* 아직 오지 않은 날에 보여주는 작년 기록 */
     .bar.last-year {
       border: 2px solid currentColor;
-      background: #ffffff;
+      background: var(--card);
       line-height: calc(var(--line) - 4px);
     }
 
@@ -1413,6 +1506,46 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
     }
+
+    /* 어두운 화면의 고용형태 색 */
+    [data-theme="dark"] .notice {
+      background: #4a3a0c;
+      color: #ffe08a;
+    }
+
+    [data-theme="dark"] .type-permanent {
+      background: #1d3a5c;
+      color: #b5d6ff;
+    }
+
+    [data-theme="dark"] .type-contract {
+      background: #3a3a42;
+      color: #d0ced8;
+    }
+
+    [data-theme="dark"] .type-regular {
+      background: #1c4430;
+      color: #aee8c4;
+    }
+
+    [data-theme="dark"] .type-intern {
+      background: #21386a;
+      color: #b9cfff;
+    }
+
+    [data-theme="dark"] .type-trial {
+      background: #573115;
+      color: #ffd0a3;
+    }
+
+    [data-theme="dark"] .bar-career {
+      background: #423c55;
+      color: #d8d0ee;
+    }
+
+    [data-theme="dark"] .bar.last-year {
+      background: var(--card);
+    }
   </style>
 </head>
 <body>
@@ -1526,6 +1659,15 @@
           <button type="button" id="device-mobile" aria-pressed="false">휴대폰</button>
           <button type="button" id="device-pc" aria-pressed="false">태블릿</button>
         </div>
+      </div>
+      <div class="setting">
+        <span>다크 모드</span>
+        <div class="choice" role="group" aria-label="다크 모드">
+          <button type="button" id="theme-auto" aria-pressed="true">자동</button>
+          <button type="button" id="theme-light" aria-pressed="false">끄기</button>
+          <button type="button" id="theme-dark" aria-pressed="false">켜기</button>
+        </div>
+        <small>자동은 휴대폰의 다크 모드 설정을 따라가요.</small>
       </div>
       <div class="setting">
         <span>색</span>
@@ -2582,11 +2724,40 @@ SOFTWARE.</pre>
       });
     }
 
+    // 시계가 있는 맨 위와 맨 아래도 화면과 같은 색으로. 앱에서는 앱에게 부탁해요
+    function paintEdges() {
+      const root = document.documentElement;
+      const background = getComputedStyle(root).getPropertyValue("--background").trim();
+      document.querySelector('meta[name="theme-color"]').content = background;
+      window.phoneApp?.paint(background, root.dataset.theme === "dark");
+    }
+
+    // 다크 모드: 자동(휴대폰 설정대로), 끄기, 켜기
+    const themes = ["auto", "light", "dark"];
+    const darkPhone = window.matchMedia("(prefers-color-scheme: dark)");
+    function showTheme() {
+      const theme = themes.includes(load("theme")) ? load("theme") : "auto";
+      const dark = theme === "auto" ? darkPhone.matches : theme === "dark";
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      press(themes.map((name) => `theme-${name}`), `theme-${theme}`);
+      paintEdges();
+    }
+
+    for (const theme of themes) {
+      document.getElementById(`theme-${theme}`).addEventListener("click", () => {
+        save("theme", theme);
+        showTheme();
+      });
+    }
+    darkPhone.addEventListener("change", showTheme);
+    showTheme();
+
     // 색
     const colors = ["purple", "blue", "green", "pink", "gray"];
     function showColor(color) {
       document.documentElement.dataset.color = color;
       press(colors.map((name) => `color-${name}`), `color-${color}`);
+      paintEdges();
     }
 
     for (const color of colors) {

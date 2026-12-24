@@ -4,11 +4,15 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -26,6 +30,7 @@ public class MainActivity extends Activity {
     private static final String SITE = "https://phylloxera-0921.github.io/gongik-job/";
 
     private WebView web;
+    private FrameLayout frame;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,7 +45,9 @@ public class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         web.setWebViewClient(new Client());
 
-        FrameLayout frame = new FrameLayout(this);
+        web.addJavascriptInterface(new Phone(), "phoneApp");
+
+        frame = new FrameLayout(this);
         frame.setBackgroundColor(getColor(R.color.background));
         frame.addView(web);
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -101,6 +108,40 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         web.destroy();
         super.onDestroy();
+    }
+
+    /** 화면(index.html)이 앱에게 부탁할 수 있는 일. */
+    private class Phone {
+
+        /** 시계가 있는 맨 위와 맨 아래를 화면과 같은 색으로 칠한다. */
+        @JavascriptInterface
+        public void paint(String color, boolean dark) {
+            int background = Color.parseColor(color);
+            runOnUiThread(() -> paintEdges(background, dark));
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void paintEdges(int background, boolean dark) {
+        frame.setBackgroundColor(background);
+        web.setBackgroundColor(background);
+        if (Build.VERSION.SDK_INT < 35) {
+            getWindow().setStatusBarColor(background);
+        }
+        // 밝은 화면에서는 시계를 검게, 어두운 화면에서는 희게
+        if (Build.VERSION.SDK_INT >= 30) {
+            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+            if (Build.VERSION.SDK_INT >= 35) {
+                mask |= WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            }
+            getWindow().getInsetsController().setSystemBarsAppearance(dark ? 0 : mask, mask);
+        } else {
+            View view = getWindow().getDecorView();
+            int flags = view.getSystemUiVisibility();
+            view.setSystemUiVisibility(dark
+                    ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                    : flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
     }
 
     private class Client extends WebViewClient {

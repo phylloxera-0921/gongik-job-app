@@ -162,13 +162,65 @@ if in_front; then
   exit 1
 fi
 
+echo "== 다크 모드"
+# 맨 위(시계 줄)와 화면 왼쪽 끝의 밝기를 잰다. 0은 검은색, 255는 흰색
+brightness() {
+  adb exec-out screencap > check/screen.raw
+  python3 - <<'PY'
+import struct
+data = open("check/screen.raw", "rb").read()
+width, height = struct.unpack("<II", data[:8])
+start = len(data) - width * height * 4
+for y in (4, height // 2):
+    spot = start + (y * width + 4) * 4
+    print(sum(data[spot:spot + 3]) // 3, end=" ")
+PY
+  rm check/screen.raw
+}
+expect() {
+  local top middle
+  read -r top middle <<< "$(brightness)"
+  echo "$1: 맨 위 $top, 가운데 $middle"
+  for value in "$top" "$middle"; do
+    if { [ "$2" = dark ] && [ "$value" -gt 80 ]; } || { [ "$2" = light ] && [ "$value" -lt 180 ]; }; then
+      echo "::error::$1 화면의 밝기가 맞지 않아요."
+      photo failed
+      exit 1
+    fi
+  done
+}
+start_app
+wait_for "공고문 보기"
+expect "폰이 밝을 때" light
+adb shell cmd uimode night yes
+sleep 3
+wait_for "공고문 보기"
+expect "폰이 다크 모드일 때" dark
+photo 5-dark
+tap "설정"
+wait_for "먼저 볼 화면"
+tap "끄기"
+sleep 1
+expect "앱에서 끄기" light
+tap "켜기"
+adb shell cmd uimode night no
+sleep 3
+wait_for "공고문 보기"
+expect "앱에서 켜기" dark
+tap "설정"
+wait_for "먼저 볼 화면"
+photo 6-dark-settings
+tap "자동"
+sleep 1
+expect "다시 자동" light
+
 echo "== 인터넷이 끊겼을 때"
 adb shell svc wifi disable
 adb shell svc data disable
 sleep 3
 start_app
 wait_for "다시 불러오기"
-photo 5-offline
+photo 7-offline
 adb shell svc wifi enable
 adb shell svc data enable
 # 다시 연결되는 데 시간이 걸려서, 버튼이 보이면 다시 누른다
@@ -183,7 +235,7 @@ wait_for "공고문 보기"
 echo "== 공고 링크"
 tap "공고문 보기"
 sleep 5
-photo 6-link
+photo 8-link
 if in_front; then
   echo "::error::공고 링크가 브라우저로 열리지 않았어요."
   exit 1

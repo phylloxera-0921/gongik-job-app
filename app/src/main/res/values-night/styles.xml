@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 휴대폰이 다크 모드일 때 -->
+<resources>
+    <color name="background">#14121C</color>
+    <color name="purple">#B5A0FF</color>
+
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">@color/purple</item>
+        <item name="android:colorAccent">@color/purple</item>
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
