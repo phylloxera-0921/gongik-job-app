@@ -7,16 +7,44 @@ APP=io.github.phylloxera0921.gongikjob.test
 IMAGE="system-images;android-36;google_apis;x86_64"
 SDK=${ANDROID_HOME:?}
 export PATH="$SDK/cmdline-tools/latest/bin:$SDK/emulator:$SDK/platform-tools:$PATH"
-mkdir -p check
+# 가상 폰을 만드는 프로그램과 켜는 프로그램이 같은 폴더를 보게 한다
+export ANDROID_AVD_HOME="$HOME/.android/avd"
+mkdir -p check "$ANDROID_AVD_HOME"
 
 sudo chmod 666 /dev/kvm
 sdkmanager --install emulator platform-tools "$IMAGE" < <(yes 2>/dev/null) > check/sdk.txt || { tail -5 check/sdk.txt; exit 1; }
 echo no | avdmanager create avd --force -n phone -k "$IMAGE" -d pixel_6 > /dev/null
+sed -i '/^disk.dataPartition.size/d' "$ANDROID_AVD_HOME/phone.avd/config.ini"
+echo "disk.dataPartition.size=2G" >> "$ANDROID_AVD_HOME/phone.avd/config.ini" # 컴퓨터의 남은 공간이 적어도 켜지게
+emulator -accel-check || true
 emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > check/emulator.txt 2>&1 &
-trap 'adb logcat -d > check/log.txt 2>/dev/null || true; adb emu kill > /dev/null 2>&1 || true' EXIT
+EMULATOR=$!
 
-timeout 400 adb wait-for-device
-timeout 400 bash -c 'until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do sleep 3; done'
+# 끝날 때 기록을 남기고 가상 폰을 끈다. 실패했으면 가상 폰이 남긴 말도 보여준다
+finish() {
+  local code=$?
+  if [ "$code" != 0 ]; then
+    echo "--- 가상 폰 기록"
+    tail -40 check/emulator.txt
+  fi
+  timeout 20 adb logcat -d > check/log.txt 2>/dev/null || true
+  kill "$EMULATOR" 2>/dev/null || true
+}
+trap finish EXIT
+
+SECONDS=0
+until [ "$(timeout 10 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
+  if ! kill -0 "$EMULATOR" 2>/dev/null; then
+    echo "::error::가상 폰이 켜지다가 꺼졌어요."
+    exit 1
+  fi
+  if [ "$SECONDS" -gt 300 ]; then
+    echo "::error::가상 폰이 5분 안에 켜지지 않았어요."
+    exit 1
+  fi
+  sleep 3
+done
+echo "가상 폰이 ${SECONDS}초 만에 켜졌어요."
 adb shell input keyevent 82
 adb install -r "$APK"
 

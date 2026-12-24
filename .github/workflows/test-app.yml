@@ -31,7 +31,7 @@ jobs:
           ls -l gongik-job-test.apk
 
       - name: 가상 폰에서 열어 보기
-        timeout-minutes: 20
+        timeout-minutes: 12
         run: bash scripts/check_app.sh gongik-job-test.apk
 
       # 실패해도 어디서 멈췄는지 볼 수 있게 화면을 남겨요
