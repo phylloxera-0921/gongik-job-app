@@ -1,0 +1,39 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace = "io.github.phylloxera0921.gongikjob"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "io.github.phylloxera0921.gongikjob"
+        minSdk = 26 // 안드로이드 8부터
+        targetSdk = 36
+        // GitHub에서 만들 때마다 1씩 커져서, 전에 깐 앱 위에 새로 깔 수 있어요
+        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1") as Integer
+        versionName = "0.1"
+    }
+
+    signingConfigs {
+        // 시험용 서명이에요. 비밀이 아니고, 스토어에 올릴 때는 다른 서명을 써야 해요
+        debug {
+            storeFile = file("test.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
+    buildTypes {
+        debug {
+            // 나중에 나올 스토어용 앱과 따로 깔리게 해요
+            applicationIdSuffix = ".test"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}

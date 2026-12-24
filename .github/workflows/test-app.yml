@@ -1,0 +1,50 @@
+name: 시험용 앱 만들기
+
+# 코드가 바뀌거나 버튼을 누르면 앱 파일을 만들고, 가상 폰에서 열어 본 다음 Releases에 올려요
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # Releases에 앱 파일 올리기
+
+concurrency:
+  group: test-app
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: 앱 파일 만들기
+        run: |
+          ./gradlew --no-daemon assembleDebug lintDebug
+          cp app/build/outputs/apk/debug/app-debug.apk gongik-job-test.apk
+          ls -l gongik-job-test.apk
+
+      - name: 가상 폰에서 열어 보기
+        timeout-minutes: 20
+        run: bash scripts/check_app.sh gongik-job-test.apk
+
+      # 실패해도 어디서 멈췄는지 볼 수 있게 화면을 남겨요
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: check
+          path: check/
+          retention-days: 7
+
+      - name: Releases에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "test-$GITHUB_RUN_NUMBER" gongik-job-test.apk --prerelease --target "$GITHUB_SHA" \
+            --title "시험용 앱 $GITHUB_RUN_NUMBER" --notes "아래 gongik-job-test.apk를 눌러 받은 다음 설치하세요."

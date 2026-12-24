@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">공기업 채용</string>
+    <string name="no_browser">링크를 열 브라우저가 없어요.</string>
+</resources>
