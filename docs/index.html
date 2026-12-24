@@ -1437,7 +1437,7 @@
       <button type="button" id="field-mechanical" aria-pressed="true">기계</button>
       <button type="button" id="field-electrical" aria-pressed="false">전기·전자</button>
       <button type="button" id="field-chemical" aria-pressed="false">화학</button>
-      <button type="button" id="field-construction" aria-pressed="false">건설(건축·토목)</button>
+      <button type="button" id="field-construction" aria-pressed="false">건축·토목</button>
       <button type="button" id="field-it" aria-pressed="false">전산·IT</button>
       <button type="button" id="field-office" aria-pressed="false">사무</button>
       <button type="button" id="field-environment" aria-pressed="false">환경·안전</button>
@@ -1645,11 +1645,12 @@ SOFTWARE.</pre>
       setItem: (key, value) => localStorage.setItem("app-" + key, value),
     };
 
+    // name은 공고 자료에 적힌 이름이라 바꾸면 안 돼요. 화면에 다르게 보여줄 때만 label을 적어요
     const fields = {
       "field-mechanical": { name: "기계", topic: "기계는", pattern: /기계(?!약)/, file: "/gongik-job/data/jobs.json", seenKey: "firstSeen" },
       "field-electrical": { name: "전기·전자", topic: "전기·전자는", pattern: /전기|전자/, file: "/gongik-job/data/jobs-electrical.json", seenKey: "firstSeen-electrical" },
       "field-chemical": { name: "화학", topic: "화학은", pattern: /화학|화공/, file: "/gongik-job/data/jobs-chemical.json", seenKey: "firstSeen-chemical" },
-      "field-construction": { name: "건설", topic: "건설은", pattern: /건설|건축|토목/, file: "/gongik-job/data/jobs-construction.json", seenKey: "firstSeen-construction" },
+      "field-construction": { name: "건설", label: "건축·토목", topic: "건축·토목은", pattern: /건설|건축|토목/, file: "/gongik-job/data/jobs-construction.json", seenKey: "firstSeen-construction" },
       // 전산과 통신을 구분할 수 있게, 맞는 이름이 없으면 채용분야를 모두 보여줘요 (showAll)
       "field-it": { name: "전산·IT", topic: "전산·IT는", pattern: /전산|통신|정보|데이터|디지털|컴퓨터|소프트웨어|네트워크|사이버|(?<![A-Za-z])(?:ICT|IT|SW|AI|IoT)(?![A-Za-z])/, file: "/gongik-job/data/jobs-it.json", seenKey: "firstSeen-it", showAll: true },
       "field-office": { name: "사무", topic: "사무는", pattern: /사무|행정|경영|경제|회계|법|재무|인사|총무|기획|홍보/, file: "/gongik-job/data/jobs-office.json", seenKey: "firstSeen-office", showAll: true },
@@ -1987,7 +1988,7 @@ SOFTWARE.</pre>
     // "기계직 확인 필요", "사무 확인 필요"
     function checkLabel() {
       const { name } = fields[currentField];
-      return `${name === "기계" ? "기계직" : name} 확인 필요`;
+      return `${name === "기계" ? "기계직" : fieldLabel()} 확인 필요`;
     }
 
     // 지방에서 보여줄 공고: 고른 분야이거나 확인이 필요한 것. 내용이 똑같은 공고는 하나만
@@ -2017,7 +2018,7 @@ SOFTWARE.</pre>
         title.append(makeElement("h2", `${checkLabel()} (${unsure.length}개)`));
         list.append(title, ...unsure.map((job) => makeItem(job, "li")));
       }
-      message.textContent = unsure.length > 0 ? `${fields[currentField].name === "기계" ? "기계직이" : fields[currentField].name + " 분야가"} 확실한 공고는 아직 없어요.` : "해당하는 공고가 없어요.";
+      message.textContent = unsure.length > 0 ? `${fields[currentField].name === "기계" ? "기계직이" : fieldLabel() + " 분야가"} 확실한 공고는 아직 없어요.` : "해당하는 공고가 없어요.";
       message.hidden = sure.length > 0;
     }
 
@@ -2686,12 +2687,17 @@ SOFTWARE.</pre>
     }
     fieldSelect.addEventListener("change", () => pickField(fieldSelect.value));
 
+    // 화면에 보여줄 분야 이름
+    function fieldLabel() {
+      return fields[currentField].label || fields[currentField].name;
+    }
+
     // 분야 목록을 접거나 펼치고, 버튼에 지금 분야 보여주기
     function openFields(open) {
       document.getElementById("fields").hidden = !open;
       document.getElementById("toggle-fields").setAttribute("aria-expanded", open);
-      document.getElementById("toggle-fields").setAttribute("aria-label", `직무 분야: ${fields[currentField].name}`);
-      document.getElementById("field-name").textContent = fields[currentField].name;
+      document.getElementById("toggle-fields").setAttribute("aria-label", `직무 분야: ${fieldLabel()}`);
+      document.getElementById("field-name").textContent = fieldLabel();
       document.getElementById("field-arrow").textContent = open ? "▴" : "▾";
       fieldSelect.value = currentField;
     }
