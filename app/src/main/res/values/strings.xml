@@ -6,6 +6,10 @@
     <string name="local">지방</string>
     <string name="alert_channel">새 공고</string>
     <string name="alert_title">%1$s %2$s 새 공고 %3$d개</string>
+    <string name="alert_title_both">%1$s 새 공고 %2$d개</string>
+    <string name="alert_counts">중앙 %1$d개, 지방 %2$d개</string>
+    <string name="see_central">중앙 보기</string>
+    <string name="see_local">지방 보기</string>
     <string name="alert_others">%1$s 외 %2$d개</string>
     <string name="alert_more">외 %1$d개 더</string>
 </resources>

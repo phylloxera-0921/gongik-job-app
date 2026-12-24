@@ -255,50 +255,58 @@ for _ in $(seq 20); do
   sleep 2
 done
 [[ "$saved" == *known-local* ]] || { echo "::error::지금 있는 공고를 적어 두지 않았어요."; exit 1; }
-# 방금 적은 공고 번호를 지워서, 모두 새 공고인 것처럼 만든 다음 확인을 시켜 본다
 sleep 6 # 화면에서 고른 것이 저장될 때까지
-adb shell input keyevent KEYCODE_HOME
-for _ in $(seq 6); do
+
+# 적어 둔 공고 번호를 지워서 모두 새 공고인 것처럼 만들고, 확인을 시켜서 알림을 기다린다
+# make_alert <번호를 지울 곳> <알림 제목> <사진 이름>
+make_alert() {
+  adb shell input keyevent KEYCODE_HOME
+  for _ in $(seq 6); do
+    sleep 3
+    adb shell am kill "$APP"
+    sleep 1
+    [ -n "$(adb shell pidof "$APP" || true)" ] || break
+  done
+  [ -z "$(adb shell pidof "$APP" || true)" ] || echo "::warning::앱이 아직 켜져 있어요."
+  adb shell "run-as $APP sed -i -e '/$1/s/ids&quot;:\[[^]]*\]/ids\&quot;:[]/g' -e 's/night&quot;:true/night\&quot;:false/' $prefs"
+  adb shell cmd jobscheduler run -f "$APP" 1
+  local shown=""
+  for _ in $(seq 20); do
+    shown=$(adb shell dumpsys notification --noredact | grep -oE "\($2 [0-9]+개\)" | head -1 || true)
+    [ -z "$shown" ] || break
+    sleep 2
+  done
+  adb shell cmd statusbar expand-notifications
   sleep 3
-  adb shell am kill "$APP"
-  sleep 1
-  [ -n "$(adb shell pidof "$APP" || true)" ] || break
-done
-[ -z "$(adb shell pidof "$APP" || true)" ] || echo "::warning::앱이 아직 켜져 있어요."
-adb shell "run-as $APP sed -i -e 's/ids&quot;:\[[^]]*\]/ids\&quot;:[]/g' -e 's/night&quot;:true/night\&quot;:false/' $prefs"
-adb shell cmd jobscheduler run -f "$APP" 1
-shown=""
-for _ in $(seq 20); do
-  shown=$(adb shell dumpsys notification --noredact)
-  [[ "$shown" == *"중앙 기계 새 공고"* && "$shown" == *"지방 기계 새 공고"* ]] && break
-  sleep 2
-done
-adb shell cmd statusbar expand-notifications
-sleep 3
-photo 6-alert
-if [[ "$shown" != *"중앙 기계 새 공고"* || "$shown" != *"지방 기계 새 공고"* ]]; then
-  echo "::error::알림이 오지 않았어요."
-  adb shell run-as "$APP" cat "$prefs" | cut -c1-600
-  adb logcat -d -s Alerts:V AndroidRuntime:E | tail -20
-  exit 1
-fi
-grep -oE '(중앙|지방) 기계 새 공고 [0-9]+개' <<< "$shown" | sort -u
-# 알림이 묶여 있으면 처음에는 펼쳐지기만 해서, 앱이 열릴 때까지 다시 누른다
-for _ in 1 2 3; do
-  read_screen || true
-  title=$(grep -oE '지방 기계 새 공고 [0-9]+개' check/screen.xml | head -1 || true)
-  [ -n "$title" ] || break
-  tap "$title"
-  sleep 5
-done
+  photo "$3"
+  if [ -z "$shown" ]; then
+    echo "::error::'$2' 알림이 오지 않았어요."
+    adb shell run-as "$APP" cat "$prefs" | cut -c1-600
+    adb logcat -d -s Alerts:V AndroidRuntime:E | tail -20
+    exit 1
+  fi
+  echo "알림이 왔어요: $shown"
+}
+
+make_alert known- "기계 새 공고" 6-alert
+tap "지방 보기"
+wait_for "경남·울산·부산"
+echo "'지방 보기'를 누르니 지방 공고가 열렸어요."
+
+make_alert known-local "지방 기계 새 공고" 6-alert-local
+read_screen || true
+title=$(grep -oE '지방 기계 새 공고 [0-9]+개' check/screen.xml | head -1 || true)
+[ -n "$title" ] || { echo "::error::알림 창에 지방 알림이 안 보여요."; exit 1; }
+tap "$title"
 wait_for "경남·울산·부산"
 echo "알림을 누르니 지방 공고가 열렸어요."
-# 같은 공고를 또 알리지 않는지. 누른 지방 알림은 사라졌으니 다시 생기면 안 된다
+
+# 같은 공고를 또 알리지 않는지. 누른 알림은 사라졌으니 다시 생기면 안 된다
 adb shell input keyevent KEYCODE_HOME
 adb shell cmd jobscheduler run -f "$APP" 1
 sleep 12
-if adb shell cmd notification list | grep -qF "|$APP|2|"; then
-  echo "::error::이미 알린 공고를 또 알렸어요."
+if adb shell cmd notification list | grep -qF "|$APP|1|"; then
+  echo "::error::알림이 사라지지 않았거나, 이미 알린 공고를 또 알렸어요."
   exit 1
 fi
 echo "같은 공고는 다시 알리지 않았어요."

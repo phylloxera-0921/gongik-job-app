@@ -87,6 +87,9 @@ public class MainActivity extends Activity {
         boolean again = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
         String scope = again ? "" : intent.getStringExtra(Alerts.EXTRA_SCOPE);
         askedScope = "central".equals(scope) || "local".equals(scope) ? scope : "";
+        if (!askedScope.isEmpty()) {
+            Alerts.clear(this);
+        }
     }
 
     /** 화면(index.html)에 있는 함수를 부른다. 아직 안 열렸으면 그냥 넘어간다. */

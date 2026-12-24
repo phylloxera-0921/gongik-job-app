@@ -39,6 +39,7 @@ final class Alerts {
     private static final String HOST = "https://phylloxera-0921.github.io";
     private static final String CHANNEL = "new-jobs";
     private static final int JOB_ID = 1;
+    private static final int ALERT_ID = 1;
     private static final int KEEP = 3000; // 기억할 공고 번호의 수
     private static final long PERIOD = 3 * 60 * 60 * 1000L;
 
@@ -102,6 +103,7 @@ final class Alerts {
     }
 
     /** 공고를 확인한다. 인터넷 문제로 못 했으면 false. */
+    @SuppressLint("ApplySharedPref")
     static synchronized boolean check(Context context, boolean notify) {
         try {
             JSONObject settings = settings(context);
@@ -112,12 +114,20 @@ final class Alerts {
             if (notify && (!allowed(context) || (settings.getBoolean("night") && isNight(LocalTime.now().getHour())))) {
                 return true;
             }
+            // 둘 다 받은 다음에 알리고 적는다. 하나라도 못 받으면 아무것도 적지 않고 나중에 다시 한다
+            SharedPreferences.Editor editor = saved(context).edit();
+            List<JSONObject> central = new ArrayList<>();
+            List<JSONObject> local = new ArrayList<>();
             if (settings.getBoolean("central")) {
-                checkScope(context, settings, false, notify);
+                central = findNew(context, settings, false, editor);
             }
             if (settings.getBoolean("local")) {
-                checkScope(context, settings, true, notify);
+                local = findNew(context, settings, true, editor);
             }
+            if (notify && central.size() + local.size() > 0) {
+                show(context, settings.getString("label"), central, local);
+            }
+            editor.commit();
             return true;
         } catch (IOException error) {
             Log.w(TAG, "공고 파일을 받지 못함", error);
@@ -132,9 +142,9 @@ final class Alerts {
         return hour >= 22 || hour < 8;
     }
 
-    @SuppressLint("ApplySharedPref")
-    private static void checkScope(Context context, JSONObject settings, boolean local, boolean notify)
-            throws IOException, JSONException {
+    /** 전에 없던 공고 중에서 알릴 것을 찾고, 지금 있는 공고 번호를 editor에 적는다. */
+    private static List<JSONObject> findNew(Context context, JSONObject settings, boolean local,
+            SharedPreferences.Editor editor) throws IOException, JSONException {
         String field = settings.getString("field");
         List<JSONObject> jobs = local
                 ? NewJobs.ofField(download("/gongik-job/data/local-jobs.json"), null, field)
@@ -163,52 +173,79 @@ final class Alerts {
             known.remove(id);
             known.add(id);
         }
-        if (notify && canCompare) {
-            String today = LocalDate.now(ZoneId.of("Asia/Seoul")).toString();
-            List<JSONObject> found = NewJobs.toShow(fresh, settings, local, today);
-            if (!found.isEmpty()) {
-                show(context, settings.getString("label"), found, local);
-            }
-        }
         // 목록에서 잠깐 빠졌다가 돌아온 공고를 또 알리지 않게, 옛 번호도 남겨 둔다
         List<String> keep = new ArrayList<>(known);
         JSONArray now = new JSONArray(keep.subList(Math.max(0, keep.size() - KEEP), keep.size()));
-        saved(context).edit().putString(key, new JSONObject().put("field", field).put("ids", now).toString()).commit();
+        editor.putString(key, new JSONObject().put("field", field).put("ids", now).toString());
+
+        String today = LocalDate.now(ZoneId.of("Asia/Seoul")).toString();
+        return canCompare ? NewJobs.toShow(fresh, settings, local, today) : new ArrayList<>();
     }
 
-    private static void show(Context context, String label, List<JSONObject> jobs, boolean local) {
+    /** 알림은 하나만 보낸다. 중앙과 지방을 따로 보내면 안드로이드가 묶어서, 눌러도 어느 쪽인지 알 수 없다. */
+    private static void show(Context context, String label, List<JSONObject> central, List<JSONObject> local) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(CHANNEL,
                 context.getString(R.string.alert_channel), NotificationManager.IMPORTANCE_DEFAULT));
 
-        String title = context.getString(R.string.alert_title,
-                context.getString(local ? R.string.local : R.string.central), label, jobs.size());
+        boolean both = !central.isEmpty() && !local.isEmpty();
+        List<JSONObject> jobs = new ArrayList<>();
+        // 둘 다 있으면 지방도 보이게, 중앙은 3개까지만 먼저
+        jobs.addAll(both ? central.subList(0, Math.min(central.size(), 3)) : central);
+        jobs.addAll(local);
+        int count = central.size() + local.size();
         Notification.InboxStyle lines = new Notification.InboxStyle();
-        for (JSONObject job : jobs.subList(0, Math.min(jobs.size(), 5))) {
+        int shown = Math.min(jobs.size(), 5);
+        for (JSONObject job : jobs.subList(0, shown)) {
             lines.addLine(job.optString("organization") + ": " + job.optString("title"));
         }
-        if (jobs.size() > 5) {
-            lines.setSummaryText(context.getString(R.string.alert_more, jobs.size() - 5));
+        if (count > shown) {
+            lines.setSummaryText(context.getString(R.string.alert_more, count - shown));
         }
-        String first = jobs.get(0).optString("organization");
-        String text = jobs.size() == 1
-                ? first + ": " + jobs.get(0).optString("title")
-                : context.getString(R.string.alert_others, first, jobs.size() - 1);
 
-        int id = local ? 2 : 1;
-        Intent open = new Intent(context, MainActivity.class)
-                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                .putExtra(EXTRA_SCOPE, local ? "local" : "central");
-        manager.notify(id, new Notification.Builder(context, CHANNEL)
+        String title;
+        String text;
+        if (both) {
+            title = context.getString(R.string.alert_title_both, label, count);
+            text = context.getString(R.string.alert_counts, central.size(), local.size());
+        } else {
+            title = context.getString(R.string.alert_title,
+                    context.getString(central.isEmpty() ? R.string.local : R.string.central), label, count);
+            String first = jobs.get(0).optString("organization");
+            text = count == 1
+                    ? first + ": " + jobs.get(0).optString("title")
+                    : context.getString(R.string.alert_others, first, count - 1);
+        }
+
+        Notification.Builder builder = new Notification.Builder(context, CHANNEL)
                 .setSmallIcon(R.drawable.icon_alert)
                 .setColor(context.getColor(R.color.purple))
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(lines)
                 .setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(context, id, open,
-                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE))
-                .build());
+                .setContentIntent(open(context, central.isEmpty()));
+        if (both) {
+            builder.addAction(new Notification.Action.Builder(null,
+                    context.getString(R.string.see_central), open(context, false)).build());
+            builder.addAction(new Notification.Action.Builder(null,
+                    context.getString(R.string.see_local), open(context, true)).build());
+        }
+        manager.notify(ALERT_ID, builder.build());
+    }
+
+    /** 누르면 앱에서 중앙이나 지방 목록을 연다. */
+    private static PendingIntent open(Context context, boolean local) {
+        Intent intent = new Intent(context, MainActivity.class)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                .putExtra(EXTRA_SCOPE, local ? "local" : "central");
+        return PendingIntent.getActivity(context, local ? 2 : 1, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** 알림의 버튼을 눌러서 열면 알림이 저절로 사라지지 않아서 직접 지운다. */
+    static void clear(Context context) {
+        context.getSystemService(NotificationManager.class).cancel(ALERT_ID);
     }
 
     private static JSONArray download(String path) throws IOException, JSONException {
