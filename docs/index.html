@@ -254,8 +254,16 @@
       line-height: 1.6;
     }
 
+    #settings .document h3:first-child {
+      margin-top: 0;
+    }
+
+    #settings .document h3:not(:first-child) {
+      margin-top: 18px;
+    }
+
     #settings .document h3 {
-      margin: 18px 0 4px;
+      margin: 0 0 4px;
       color: var(--text);
       font-size: 15px;
     }
@@ -279,8 +287,7 @@
       border-top: 1px solid var(--background);
     }
 
-    .setting small,
-    .source {
+    .setting small {
       flex-basis: 100%;
       color: var(--text-soft);
       font-size: 13px;
@@ -290,15 +297,13 @@
       margin-bottom: 4px;
     }
 
-    .source {
-      padding: 0 16px 14px;
+    .setting strong {
+      color: var(--main);
     }
 
-    .source a {
-      display: inline-block;
-      padding: 6px 0;
-      color: var(--main);
-      font-weight: 700;
+    #remove-ads {
+      padding-top: 16px;
+      padding-bottom: 14px;
     }
 
     .setting select {
@@ -1391,13 +1396,8 @@
         padding: 10px 20px;
       }
 
-      .tablet .setting small,
-      .tablet .source {
+      .tablet .setting small {
         font-size: 16px;
-      }
-
-      .tablet .source {
-        padding: 0 20px 18px;
       }
 
       .tablet .choice button {
@@ -1587,16 +1587,18 @@
     </div>
     </div>
     <div class="block">
+    <h3>광고</h3>
+    <div class="group">
+      <div class="setting" id="remove-ads">
+        <span>광고 제거</span>
+        <strong>2000원</strong>
+        <small>광고는 "채용 시기"를 누르면 하루에 한 번 떠요.<br>아직 준비 중이에요. 지금은 광고가 없고, 살 수도 없어요.</small>
+      </div>
+    </div>
+    </div>
+    <div class="block">
     <h3>정보</h3>
     <div class="group">
-      <div class="setting"><span>공고 출처</span></div>
-      <div class="source">
-        <p>중앙: 재정경제부 공공기관 채용정보 조회서비스</p>
-        <a href="https://www.data.go.kr/data/15125273/openapi.do" target="_blank" rel="noopener noreferrer">공공데이터포털에서 보기</a>
-        <p>지방: 행정안전부 한국지역정보개발원 채용정보 조회 서비스</p>
-        <a href="https://www.data.go.kr/data/15159757/openapi.do" target="_blank" rel="noopener noreferrer">공공데이터포털에서 보기</a>
-        <p>개인이 만든 앱이며 정부나 공공기관을 대표하지 않아요. 지원하기 전에 기관의 공고문을 꼭 확인해 주세요.</p>
-      </div>
       <button type="button" class="setting" data-page="info">앱 정보</button>
     </div>
     </div>
@@ -1604,9 +1606,21 @@
     <div class="page" id="page-info" hidden>
       <div class="page-title"><button type="button" class="back" aria-label="뒤로">‹</button><h2>앱 정보</h2></div>
       <div class="group">
+        <button type="button" class="setting" data-page="source">공고 출처</button>
         <button type="button" class="setting" data-page="privacy">개인정보처리방침</button>
         <button type="button" class="setting" data-page="licenses">오픈소스 라이선스</button>
         <div class="setting"><span>앱 버전</span><span>0.1</span></div>
+      </div>
+    </div>
+    <div class="page" id="page-source" hidden>
+      <div class="page-title"><button type="button" class="back" aria-label="뒤로">‹</button><h2>공고 출처</h2></div>
+      <div class="group document">
+        <h3>중앙</h3>
+        <p>재정경제부 공공기관 채용정보 조회서비스<br><a href="https://www.data.go.kr/data/15125273/openapi.do" target="_blank" rel="noopener noreferrer">공공데이터포털에서 보기</a></p>
+        <h3>지방</h3>
+        <p>행정안전부 한국지역정보개발원 채용정보 조회 서비스<br><a href="https://www.data.go.kr/data/15159757/openapi.do" target="_blank" rel="noopener noreferrer">공공데이터포털에서 보기</a></p>
+        <h3>안내</h3>
+        <p>개인이 만든 앱이며 정부나 공공기관을 대표하지 않아요. 지원하기 전에 기관의 공고문을 꼭 확인해 주세요.</p>
       </div>
     </div>
     <div class="page" id="page-privacy" hidden>
