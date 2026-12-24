@@ -1,5 +1,6 @@
 package kr.gongikjob.app;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -10,6 +11,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -23,6 +26,8 @@ import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
+import org.json.JSONException;
+
 import java.io.IOException;
 
 /** 앱 안에 든 화면(assets/index.html)을 보여준다. 공고 파일(data/...)만 웹사이트에서 받는다. */
@@ -31,6 +36,7 @@ public class MainActivity extends Activity {
     private static final String SITE = "https://phylloxera-0921.github.io/gongik-job/";
 
     private WebView web;
+    private volatile String askedScope = ""; // 알림을 눌러서 열었으면 "central"이나 "local"
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,7 +67,37 @@ public class MainActivity extends Activity {
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         }
 
+        // 화면을 돌리거나 다크 모드가 바뀌어 다시 만들어진 때는 전에 누른 알림을 또 열지 않는다
+        if (savedInstanceState == null) {
+            rememberScope(getIntent());
+        }
         web.loadUrl(SITE);
+    }
+
+    /** 앱이 떠 있을 때 알림을 누른 경우. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        rememberScope(intent);
+        run("openFromAlert");
+    }
+
+    private void rememberScope(Intent intent) {
+        // 최근 앱 목록에서 다시 연 것은 알림을 누른 것이 아니다
+        boolean again = (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0;
+        String scope = again ? "" : intent.getStringExtra(Alerts.EXTRA_SCOPE);
+        askedScope = "central".equals(scope) || "local".equals(scope) ? scope : "";
+    }
+
+    /** 화면(index.html)에 있는 함수를 부른다. 아직 안 열렸으면 그냥 넘어간다. */
+    private void run(String name) {
+        web.evaluateJavascript("typeof " + name + " === 'function' && " + name + "()", null);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(code, permissions, results);
+        run("showAlerts");
     }
 
     /** 안드로이드 12까지의 뒤로 버튼. 13부터는 위에서 따로 받으니 검사 경고를 끈다. */
@@ -85,6 +121,13 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        try {
+            Alerts.schedule(this);
+        } catch (JSONException error) {
+            Log.e("MainActivity", "알림 예약을 확인하지 못함", error);
+        }
+        Alerts.checkQuietly(this);
+        run("showAlerts");
     }
 
     @Override
@@ -123,12 +166,46 @@ public class MainActivity extends Activity {
             }
             runOnUiThread(() -> paintEdges(colors, dark));
         }
+
+        /** 새 공고 알림 설정을 받는다. */
+        @JavascriptInterface
+        public void setAlerts(String settings) {
+            Alerts.save(MainActivity.this, settings);
+        }
+
+        @JavascriptInterface
+        public boolean alertsAllowed() {
+            return Alerts.allowed(MainActivity.this);
+        }
+
+        /** 알림을 보내도 되는지 물어본다. 안드로이드 12까지는 묻지 않아도 된다. */
+        @JavascriptInterface
+        public void askAlerts() {
+            if (Build.VERSION.SDK_INT >= 33 && !Alerts.allowed(MainActivity.this)) {
+                runOnUiThread(() -> requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1));
+            }
+        }
+
+        @JavascriptInterface
+        public void openAlertSettings() {
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        }
+
+        /** 알림을 눌러서 열었으면 그 알림이 중앙인지 지방인지. 한 번 알려주면 잊는다. */
+        @JavascriptInterface
+        public String takeScope() {
+            String scope = askedScope;
+            askedScope = "";
+            return scope;
+        }
     }
 
     @SuppressWarnings("deprecation")
     private void paintEdges(int[] colors, boolean dark) {
         getWindow().setBackgroundDrawable(new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors));
-        web.setBackgroundColor(colors[0]);
+        // 그라데이션이면 화면을 비치게 해서, 시계 부분부터 맨 아래까지 한 번에 이어지게 한다
+        web.setBackgroundColor(colors[0] == colors[colors.length - 1] ? colors[0] : Color.TRANSPARENT);
         if (Build.VERSION.SDK_INT < 35) {
             getWindow().setStatusBarColor(Color.TRANSPARENT); // 뒤에 칠한 색이 보이게
         }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 알림에 나오는 작은 그림: 앱 아이콘의 고양이 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="400"
+    android:viewportHeight="400">
+    <path
+        android:pathData="M57,48 L140,103 Q200,89 260,103 L342,48 C366,112 367,182 367,214 C367,292 316,353 200,353 C84,353 33,292 33,214 C33,182 34,112 57,48 Z"
+        android:strokeWidth="37"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M105,206a24,30 0,1 0,48 0a24,30 0,1 0,-48 0zM247,206a24,30 0,1 0,48 0a24,30 0,1 0,-48 0zM176,240h48l-24,30z" />
+</vector>

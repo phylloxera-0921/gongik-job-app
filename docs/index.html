@@ -109,6 +109,11 @@
       --tab-background: #eadff7;
     }
 
+    /* 앱에서는 시계 부분부터 이어지게 앱이 바탕을 그려요 */
+    :root[data-app][data-color="mix"]::before {
+      content: none;
+    }
+
     .colors [data-color="mix"] {
       --swatch: linear-gradient(to bottom right, #ff62a2, #2ebfec);
     }
@@ -454,6 +459,49 @@
       color: var(--main);
       font-weight: 700;
       text-align: right;
+    }
+
+    /* 켜고 끄는 스위치 */
+    .switch {
+      display: flex;
+      align-items: center;
+      width: 52px;
+      height: 44px;
+    }
+
+    .switch span {
+      width: 52px;
+      height: 30px;
+      padding: 3px;
+      border-radius: 15px;
+      background: #8d8a96;
+    }
+
+    .switch span::before {
+      display: block;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      content: "";
+    }
+
+    .switch[aria-checked="true"] span {
+      background: var(--fill, var(--main));
+    }
+
+    .switch[aria-checked="true"] span::before {
+      margin-left: 22px;
+      background: var(--on-main);
+    }
+
+    #alert-allow {
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: var(--fill, var(--main));
+      color: var(--on-main);
+      font-weight: 700;
     }
 
     /* 둘 중에 하나 고르기 */
@@ -1742,6 +1790,34 @@
     </div>
     </div>
     <div class="block">
+    <h3>알림</h3>
+    <div class="group">
+      <div class="setting">
+        <label for="alert" id="alert-name">새 공고 알림</label>
+        <button type="button" class="switch" id="alert" role="switch" aria-checked="false" aria-labelledby="alert-name" aria-describedby="alert-note"><span></span></button>
+        <small id="alert-note"></small>
+      </div>
+      <div class="setting" id="alert-blocked" hidden>
+        <span>휴대폰에서 이 앱의 알림이 꺼져 있어요</span>
+        <button type="button" id="alert-allow">알림 허용하기</button>
+      </div>
+      <div class="setting alert-option" hidden>
+        <span>알림 받을 공고</span>
+        <div class="choice" role="group" aria-label="알림 받을 공고">
+          <button type="button" id="alert-both" aria-pressed="true">둘 다</button>
+          <button type="button" id="alert-central" aria-pressed="false">중앙</button>
+          <button type="button" id="alert-local" aria-pressed="false">지방</button>
+        </div>
+        <small>지방은 고른 지역에서 분야가 확실한 공고만 알려줘요.</small>
+      </div>
+      <div class="setting alert-option" hidden>
+        <label for="alert-night" id="night-name">밤에는 알림 안 받기</label>
+        <button type="button" class="switch" id="alert-night" role="switch" aria-checked="true" aria-labelledby="night-name" aria-describedby="night-note"><span></span></button>
+        <small id="night-note">밤 10시부터 아침 8시까지. 그사이 올라온 공고는 아침에 알려줘요.</small>
+      </div>
+    </div>
+    </div>
+    <div class="block">
     <h3>정보</h3>
     <div class="group">
       <button type="button" class="setting" data-page="info">앱 정보</button>
@@ -1776,11 +1852,13 @@
         <ul>
           <li>설정에서 고른 값과 직무 분야, 지역, "계약직 포함"</li>
           <li>NEW 표시를 위한 공고 번호와 처음 본 날짜</li>
+          <li>새 공고 알림을 켰을 때: 이미 확인한 공고 번호</li>
         </ul>
         <p>이 값은 휴대폰 밖으로 보내지 않아요. 앱을 지우거나 앱의 데이터를 지우면 사라져요.</p>
         <h3>공고를 불러올 때</h3>
         <p>공고 파일은 GitHub Pages에서 받아요. 이때 GitHub가 접속한 IP 주소를 보안을 위해 기록할 수 있어요. 개발자는 이 기록을 볼 수 없어요.</p>
         <p><a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub 개인정보 안내 보기</a></p>
+        <p>새 공고 알림을 켜면 앱을 열지 않아도 몇 시간마다 같은 파일을 받아서 휴대폰 안에서 비교해요. 알림을 끄면 멈춰요.</p>
         <h3>다른 사이트로 갈 때</h3>
         <p>"채용 사이트"나 "공고문 보기"를 누르면 그 기관의 사이트가 열려요. 그곳에서는 그 사이트의 개인정보처리방침을 따라요.</p>
         <h3>바뀔 때</h3>
@@ -2234,6 +2312,7 @@ SOFTWARE.</pre>
       // 계약직은 "전체"에서만 보여주니 다른 보기에서는 버튼을 숨기기. 중앙은 접수 중인 공고에만 있어요
       contractButton.hidden = currentView !== "view-all" || (scope === "central" && screen !== "now");
       contractButton.setAttribute("aria-pressed", includeContract[scope]);
+      showAlerts();
 
       // 공고를 아직 못 불러왔으면 안내 글자를 그대로 두기
       if (!loaded) {
@@ -2830,6 +2909,75 @@ SOFTWARE.</pre>
     }
     showColor(colors.includes(load("color")) ? load("color") : "purple");
 
+    // 새 공고 알림. 확인하고 알리는 일은 앱(phoneApp)이 하고, 여기서는 무엇을 알릴지 정해요
+    const alertScopes = ["alert-both", "alert-central", "alert-local"];
+    const alertButton = document.getElementById("alert");
+    const nightButton = document.getElementById("alert-night");
+
+    if (window.phoneApp) {
+      document.documentElement.dataset.app = "";
+    }
+
+    function showAlerts() {
+      const on = load("alert") === "true";
+      const chosen = alertScopes.includes(load("alert-scope")) ? load("alert-scope") : "alert-both";
+      const night = load("alert-night") !== "false";
+      const { name, file } = fields[currentField];
+      alertButton.setAttribute("aria-checked", on);
+      nightButton.setAttribute("aria-checked", night);
+      press(alertScopes, chosen);
+      for (const option of settings.querySelectorAll(".alert-option")) {
+        option.hidden = !on;
+      }
+      document.getElementById("alert-blocked").hidden = !on || !window.phoneApp || window.phoneApp.alertsAllowed();
+      document.getElementById("alert-note").textContent = window.phoneApp
+        ? `지금 고른 분야(${fieldLabel()})에 새 공고가 올라오면 알려줘요. 몇 시간 늦을 수 있어요.`
+        : "연습용 웹에서는 고른 것만 기억해요. 알림은 앱에서만 와요.";
+
+      window.phoneApp?.setAlerts(JSON.stringify({
+        on,
+        night,
+        central: chosen !== "alert-local",
+        local: chosen !== "alert-central",
+        field: name,
+        label: fieldLabel(),
+        file,
+        contract: includeContract,
+        // 지역: 고른 지역의 이름들. "그 외"는 다른 지역의 이름들을 빼기
+        regions: regions[currentRegion],
+        otherThan: currentRegion === "region-others" ? Object.values(regions).flatMap((names) => names || []) : null,
+      }));
+    }
+
+    alertButton.addEventListener("click", () => {
+      const on = load("alert") !== "true";
+      save("alert", on);
+      showAlerts();
+      if (on) {
+        window.phoneApp?.askAlerts();
+      }
+    });
+    nightButton.addEventListener("click", () => {
+      save("alert-night", load("alert-night") === "false");
+      showAlerts();
+    });
+    for (const id of alertScopes) {
+      document.getElementById(id).addEventListener("click", () => {
+        save("alert-scope", id);
+        showAlerts();
+      });
+    }
+    document.getElementById("alert-allow").addEventListener("click", () => window.phoneApp.openAlertSettings());
+
+    // 알림을 눌러서 열었으면 그 공고가 있는 중앙이나 지방을 보여주기. 앱이 불러요
+    function openFromAlert() {
+      const asked = window.phoneApp?.takeScope();
+      if (asked) {
+        document.getElementById("show-now").click();
+        document.getElementById(`scope-${asked}`).click();
+      }
+    }
+
     function openScreen(name) {
       screen = name;
       showMenu();
@@ -3135,6 +3283,9 @@ SOFTWARE.</pre>
 
     // 앱을 닫지 않고 두었다가 30분 넘게 지나서 다시 보면 새로 불러오기
     document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        showAlerts();
+      }
       if (!document.hidden && loaded && Date.now() - loadedAt > 30 * 60 * 1000) {
         loadAll();
       }
@@ -3156,6 +3307,7 @@ SOFTWARE.</pre>
 
     showDevice();
     loadAll();
+    openFromAlert();
   </script>
 </body>
 </html>

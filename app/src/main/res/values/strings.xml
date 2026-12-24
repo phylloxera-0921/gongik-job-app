@@ -2,4 +2,10 @@
 <resources>
     <string name="app_name">공기업 채용</string>
     <string name="no_browser">링크를 열 브라우저가 없어요.</string>
+    <string name="central">중앙</string>
+    <string name="local">지방</string>
+    <string name="alert_channel">새 공고</string>
+    <string name="alert_title">%1$s %2$s 새 공고 %3$d개</string>
+    <string name="alert_others">%1$s 외 %2$d개</string>
+    <string name="alert_more">외 %1$d개 더</string>
 </resources>
