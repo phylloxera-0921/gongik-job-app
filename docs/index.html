@@ -16,6 +16,7 @@
       --week: #d3c9f0;
       --main: #6236c9;
       --red: #d3222f;
+      --line: 24px; /* 달력 한 줄의 높이 */
     }
 
     /* 설정에서 고르는 색. 고르지 않으면 위의 보라 */
@@ -93,18 +94,10 @@
       outline-offset: 2px;
     }
 
-    /* 맨 위 줄 */
-    .top-bar {
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      padding: 4px 12px 0;
-    }
-
-    /* 맨 위: 중앙 공기업과 지방공기업 중에 고르는 버튼 */
+    /* 제목 옆: 중앙 공기업과 지방공기업 중에 고르는 버튼 */
     .scopes {
       display: flex;
-      margin-right: auto;
+      flex: none;
       padding: 3px;
       border-radius: 14px;
       background: var(--tab-background);
@@ -130,7 +123,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 10px 12px 2px 16px;
+      padding: 8px 12px 4px 16px;
     }
 
     h1 {
@@ -506,6 +499,7 @@
     }
 
     .region {
+      flex: none;
       padding: 0 8px;
       border-radius: 7px;
       background: var(--tab-background);
@@ -631,6 +625,10 @@
 
     /* 아주 좁은 화면에서는 항상 두 줄로. 달마다 줄 수가 바뀌면 화살표가 움직여요 */
     @media (max-width: 349px) {
+      .scopes button {
+        padding: 0 11px;
+      }
+
       .filters {
         flex-direction: column;
         align-items: flex-start;
@@ -722,31 +720,6 @@
       margin-bottom: 8px;
       border-radius: 18px;
       background: #ffffff;
-    }
-
-    /* 태블릿: 화면이 넓으면 카드를 한 줄에 두 개씩 */
-    @media (min-width: 720px) {
-      .tablet {
-        max-width: 1040px;
-      }
-
-      .tablet #job-list {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0 8px;
-      }
-
-      .tablet .month,
-      .tablet .section {
-        grid-column: 1 / -1;
-      }
-
-      /* 옆 카드와 높이가 달라도 버튼은 맨 아래에 맞추기 */
-      .tablet .job {
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-      }
     }
 
     .job .card {
@@ -1025,14 +998,14 @@
     }
 
     .week {
-      grid-auto-rows: 24px;
+      grid-auto-rows: var(--line);
       gap: 3px 0;
       min-height: 60px;
       margin-bottom: 5px;
       padding-bottom: 4px;
       border-radius: 10px;
       /* 날짜 줄만 진하게 칠해서 위아래 주를 구별하기 */
-      background: linear-gradient(var(--week) 25px, #ffffff 25px);
+      background: linear-gradient(var(--week) calc(var(--line) + 1px), #ffffff calc(var(--line) + 1px));
       position: relative;
       isolation: isolate;
     }
@@ -1040,7 +1013,7 @@
     /* 날짜 사이의 세로 점선. 공고 선 위에도 옅게 보이게 */
     .week::before {
       position: absolute;
-      inset: 25px 0 0;
+      inset: calc(var(--line) + 1px) 0 0;
       background: linear-gradient(to right, transparent calc(100% - 1px), rgba(50, 40, 80, 0.4) 0) 0 0 / calc(100% / 7) 100%;
       clip-path: inset(0 2px 0 0);
       -webkit-mask: repeating-linear-gradient(#000000 0 3px, transparent 3px 6px);
@@ -1095,7 +1068,7 @@
     .date {
       font-size: 13px;
       font-weight: 700;
-      line-height: 24px;
+      line-height: var(--line);
       text-align: center;
     }
 
@@ -1104,7 +1077,7 @@
     }
 
     .date.today {
-      width: 24px;
+      width: var(--line);
       margin: 0 auto;
       border-radius: 99px;
       background: var(--main);
@@ -1119,12 +1092,12 @@
     .bar {
       display: block;
       overflow: hidden;
-      height: 24px;
+      height: var(--line);
       margin-right: 2px;
       padding: 0 4px;
       border-radius: 5px;
       font-size: 12px;
-      line-height: 24px;
+      line-height: var(--line);
       text-align: left;
       white-space: nowrap;
     }
@@ -1154,7 +1127,7 @@
     .bar.last-year {
       border: 2px solid currentColor;
       background: #ffffff;
-      line-height: 20px;
+      line-height: calc(var(--line) - 4px);
     }
 
     .bar.last-year.starts {
@@ -1173,23 +1146,312 @@
       padding: 4px;
       font-size: 14px;
     }
+
+    /* 태블릿: 넓은 화면을 채우게 글자를 키우고, 버튼은 한 줄에 모으고, 카드는 두세 개씩 나란히 */
+    @media (min-width: 720px) {
+      .tablet {
+        --line: 32px;
+        max-width: none;
+        padding: 0 12px calc(98px + env(safe-area-inset-bottom));
+        font-size: 17px;
+      }
+
+      /* 맨 위 줄: 제목, 중앙·지방, 분야 */
+      .tablet .head {
+        display: flex;
+        position: relative;
+        z-index: 3;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 10px;
+      }
+
+      .tablet header {
+        flex: none;
+        gap: 24px;
+        white-space: nowrap;
+      }
+
+      .tablet h1 {
+        font-size: 27px;
+      }
+
+      .tablet .scopes button {
+        height: 46px;
+        padding: 0 26px;
+        font-size: 18px;
+      }
+
+      .tablet .field-row {
+        margin: 0 12px;
+      }
+
+      .tablet #toggle-fields {
+        max-width: none;
+        height: 52px;
+        padding: 0 18px;
+        font-size: 19px;
+      }
+
+      .tablet #field-area {
+        flex: 0 1 274px;
+      }
+
+      /* 분야 목록은 버튼 아래에 겹쳐서 펼치기 */
+      .tablet #fields {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        width: min(560px, calc(100% - 24px));
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.2);
+      }
+
+      .tablet #fields button {
+        min-height: 50px;
+        padding: 0 20px;
+        font-size: 18px;
+      }
+
+      .tablet .regions button {
+        font-size: 18px;
+      }
+
+      /* 둘째 줄: 고용형태, 포함 버튼, 검색, 정렬 */
+      .tablet .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 10px;
+        margin: 8px 12px;
+      }
+
+      .tablet .tools {
+        display: contents;
+      }
+
+      .tablet .views button,
+      .tablet .filters button {
+        height: 50px;
+      }
+
+      .tablet .views span,
+      .tablet .filters button span {
+        padding: 7px 15px;
+      }
+
+      .tablet .filters {
+        margin: 0;
+      }
+
+      .tablet #sort {
+        order: 1;
+        height: 50px;
+      }
+
+      .tablet #search {
+        flex: 1 1 240px;
+        order: 1;
+        width: auto;
+        height: 50px;
+        margin: 0;
+        font-size: 18px;
+      }
+
+      .tablet #job-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 14px;
+      }
+
+      .tablet .month,
+      .tablet .section {
+        grid-column: 1 / -1;
+      }
+
+      /* 옆 카드와 높이가 달라도 버튼은 맨 아래에 맞추기 */
+      .tablet .job {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        margin-bottom: 14px;
+      }
+
+      .tablet .card {
+        padding: 14px 20px;
+      }
+
+      .tablet .organization {
+        font-size: 18px;
+      }
+
+      .tablet .region {
+        line-height: 27px;
+      }
+
+      .tablet .section h2 {
+        font-size: 20px;
+      }
+
+      .tablet #local-note {
+        margin: 0 16px 10px;
+        font-size: 16px;
+      }
+
+      .tablet .regions {
+        margin-top: 10px;
+      }
+
+      .tablet .card h2 {
+        margin-top: 4px;
+        font-size: 20px;
+      }
+
+      .tablet .details {
+        margin-top: 10px;
+      }
+
+      .tablet .type {
+        line-height: 29px;
+      }
+
+      .tablet .dday {
+        font-size: 29px;
+      }
+
+      .tablet .dday.closed {
+        font-size: 19px;
+      }
+
+      .tablet .links {
+        margin: 0 16px 16px;
+      }
+
+      .tablet .links a {
+        min-height: 54px;
+        font-size: 18px;
+      }
+
+      .tablet .month button {
+        min-height: 54px;
+        font-size: 20px;
+      }
+
+      /* 달력 */
+      .tablet .month-bar h2 {
+        min-width: 170px;
+        font-size: 24px;
+      }
+
+      .tablet .week-names {
+        font-size: 16px;
+      }
+
+      .tablet .date {
+        font-size: 17px;
+      }
+
+      .tablet .bar {
+        font-size: 15px;
+      }
+
+      /* 설정은 두 줄로 나란히 */
+      .tablet #settings {
+        font-size: 19px;
+      }
+
+      .tablet #settings h2 {
+        font-size: 27px;
+      }
+
+      .tablet #settings h3 {
+        font-size: 16px;
+      }
+
+      .tablet #page-main {
+        column-count: 2;
+        column-gap: 20px;
+      }
+
+      .tablet #page-main h2 {
+        column-span: all;
+      }
+
+      /* 두 줄의 첫 제목 높이가 같게, 위쪽 간격을 묶음 안에 두기 */
+      .tablet .block {
+        padding-top: 20px;
+        break-inside: avoid;
+      }
+
+      .tablet #settings .block h3 {
+        margin-top: 0;
+      }
+
+      .tablet .setting {
+        min-height: 72px;
+        padding: 10px 20px;
+      }
+
+      .tablet .setting small,
+      .tablet .source {
+        font-size: 16px;
+      }
+
+      .tablet .source {
+        padding: 0 20px 18px;
+      }
+
+      .tablet .choice button {
+        height: 46px;
+        padding: 0 18px;
+        font-size: 18px;
+      }
+
+      .tablet .document {
+        padding: 24px;
+        font-size: 18px;
+      }
+
+      .tablet #settings .document h3 {
+        font-size: 19px;
+      }
+
+      .tablet .document pre {
+        font-size: 15px;
+      }
+
+      /* 아래 메뉴 */
+      .tablet .menu button {
+        max-width: none;
+        height: 78px;
+        gap: 4px;
+        font-size: 16px;
+      }
+
+      .tablet .menu svg {
+        width: 30px;
+        height: 30px;
+      }
+    }
+
+    @media (min-width: 1100px) {
+      .tablet #job-list {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <div class="scopes" role="group" aria-label="공고 종류">
-      <button type="button" id="scope-central" aria-pressed="true">중앙</button>
-      <button type="button" id="scope-local" aria-pressed="false">지방</button>
-    </div>
-  </div>
+  <div class="head">
   <header>
     <div>
       <h1>공기업 채용 공고</h1>
       <p id="checked"></p>
     </div>
+    <div class="scopes" role="group" aria-label="공고 종류">
+      <button type="button" id="scope-central" aria-pressed="true">중앙</button>
+      <button type="button" id="scope-local" aria-pressed="false">지방</button>
+    </div>
   </header>
-  <p id="stale-notice" class="notice" hidden>갱신이 멈춘 것 같아요</p>
-  <p id="fake-notice" class="notice" hidden><strong>가짜 데이터입니다.</strong> 연습용으로 만든 공고이며 실제 채용 공고가 아닙니다.</p>
   <div id="field-area">
     <div class="field-row">
       <button type="button" id="toggle-fields" aria-expanded="false" aria-controls="fields">
@@ -1207,12 +1469,16 @@
       <button type="button" id="field-research" aria-pressed="false">연구</button>
     </div>
   </div>
+  </div>
+  <p id="stale-notice" class="notice" hidden>갱신이 멈춘 것 같아요</p>
+  <p id="fake-notice" class="notice" hidden><strong>가짜 데이터입니다.</strong> 연습용으로 만든 공고이며 실제 채용 공고가 아닙니다.</p>
   <div class="tabs regions" id="regions" role="group" aria-label="지역" hidden>
     <button type="button" id="region-all" aria-pressed="true">전체</button>
     <button type="button" id="region-southeast" aria-pressed="false">경남·울산·부산</button>
     <button type="button" id="region-capital" aria-pressed="false">수도권</button>
     <button type="button" id="region-others" aria-pressed="false">그 외</button>
   </div>
+  <div class="controls">
   <div class="tools">
     <div class="views" role="group" aria-label="고용형태 보기">
       <button type="button" id="view-all" aria-pressed="true"><span>전체</span></button>
@@ -1230,6 +1496,7 @@
     <button type="button" id="toggle-frequent" aria-pressed="false" hidden><span></span></button>
   </div>
   <input type="search" id="search" placeholder="기관명 검색" aria-label="기관명 검색" autocomplete="off" hidden>
+  </div>
   <p id="local-note" hidden>거주지 제한 표시가 없어도 공고문에 조건이 있을 수 있어요. 지원 전에 꼭 확인해 주세요.</p>
   <p id="message" role="status">공고를 불러오는 중이에요.</p>
   <ul id="job-list"></ul>
@@ -1258,6 +1525,7 @@
   <section id="settings" aria-label="설정" hidden>
     <div id="page-main">
     <h2>설정</h2>
+    <div class="block">
     <h3>앱을 열면</h3>
     <div class="group">
       <div class="setting">
@@ -1272,6 +1540,8 @@
         <select id="field-select" autocomplete="off"></select>
       </div>
     </div>
+    </div>
+    <div class="block">
     <h3>화면</h3>
     <div class="group">
       <div class="setting">
@@ -1292,6 +1562,8 @@
         </div>
       </div>
     </div>
+    </div>
+    <div class="block">
     <h3>알림</h3>
     <div class="group">
       <div class="setting">
@@ -1313,6 +1585,8 @@
         <small id="night-note">밤 10시부터 아침 8시까지</small>
       </div>
     </div>
+    </div>
+    <div class="block">
     <h3>정보</h3>
     <div class="group">
       <div class="setting"><span>공고 출처</span></div>
@@ -1324,6 +1598,7 @@
         <p>개인이 만든 앱이며 정부나 공공기관을 대표하지 않아요. 지원하기 전에 기관의 공고문을 꼭 확인해 주세요.</p>
       </div>
       <button type="button" class="setting" data-page="info">앱 정보</button>
+    </div>
     </div>
     </div>
     <div class="page" id="page-info" hidden>
