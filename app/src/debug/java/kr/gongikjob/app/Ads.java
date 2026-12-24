@@ -17,10 +17,7 @@ import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAd;
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdEventCallback;
 import com.google.android.libraries.ads.mobile.sdk.interstitial.InterstitialAdPreloader;
 
-import java.time.LocalDate;
-import java.time.ZoneId;
-
-/** 하루에 한 번 나오는 전체 화면 광고. 시험용 앱에만 들어간다. */
+/** 한 시간에 한 번 나오는 전체 화면 광고. 시험용 앱에만 들어간다. */
 final class Ads {
 
     static final boolean INCLUDED = true;
@@ -29,6 +26,8 @@ final class Ads {
     // 구글이 공개한 시험용 번호. 진짜 번호로 시험하면 계정이 정지될 수 있으니 시험용 앱에서는 바꾸지 않는다
     private static final String APP_ID = "ca-app-pub-3940256099942544~3347511713";
     private static final String AD_ID = "ca-app-pub-3940256099942544/1033173712";
+
+    private static final long GAP = 60 * 60 * 1000L; // 광고 사이의 시간: 한 시간
 
     private static boolean started;
     private static volatile boolean initialized;
@@ -40,26 +39,21 @@ final class Ads {
         return context.getSharedPreferences("ads", Context.MODE_PRIVATE);
     }
 
-    private static String today() {
-        return LocalDate.now(ZoneId.of("Asia/Seoul")).toString();
+    private static boolean shownRecently(Context context) {
+        long passed = System.currentTimeMillis() - saved(context).getLong("time", 0);
+        return passed >= 0 && passed < GAP; // 휴대폰의 시계를 뒤로 돌렸으면 다시 센다
     }
 
-    private static boolean shownToday(Context context) {
-        return today().equals(saved(context).getString("day", ""));
-    }
-
-    /** 광고를 미리 받아 둔다. 오늘 이미 나왔으면 아무것도 하지 않는다. */
+    /** 광고를 미리 받아 둔다. 하나를 보여주면 다음 것은 광고 도구가 알아서 받는다. */
     static synchronized void start(Context context) {
-        if (started || shownToday(context)) {
+        if (started) {
             return;
         }
         started = true;
         Context app = context.getApplicationContext();
         new Thread(() -> {
-            if (!initialized) {
-                MobileAds.initialize(app, new InitializationConfig.Builder(APP_ID).build());
-                initialized = true;
-            }
+            MobileAds.initialize(app, new InitializationConfig.Builder(APP_ID).build());
+            initialized = true;
             PreloadConfiguration one = new PreloadConfiguration(new AdRequest.Builder(AD_ID).build(), 1);
             InterstitialAdPreloader.start(AD_ID, one, new PreloadCallback() {
                 @Override
@@ -75,9 +69,9 @@ final class Ads {
         }).start();
     }
 
-    /** 받아 둔 광고가 있고, 오늘 아직 안 나왔는지. */
+    /** 받아 둔 광고가 있고, 한 시간 안에 나온 적이 없는지. */
     static boolean ready(Context context) {
-        return initialized && !shownToday(context) && InterstitialAdPreloader.isAdAvailable(AD_ID);
+        return initialized && !shownRecently(context) && InterstitialAdPreloader.isAdAvailable(AD_ID);
     }
 
     /** 광고를 보여준다. 광고가 떴거나 못 떴으면 done을 부른다. */
@@ -92,8 +86,7 @@ final class Ads {
             @Override
             public void onAdShowedFullScreenContent() {
                 Log.i(TAG, "광고가 나옴");
-                saved(app).edit().putString("day", today()).apply();
-                stop();
+                saved(app).edit().putLong("time", System.currentTimeMillis()).apply();
                 done.run();
             }
 
@@ -109,11 +102,5 @@ final class Ads {
             }
         });
         ad.show(activity);
-    }
-
-    /** 오늘은 더 필요 없으니 그만 받는다. 내일 앱을 열면 start가 다시 시작한다. */
-    private static synchronized void stop() {
-        InterstitialAdPreloader.destroy(AD_ID);
-        started = false;
     }
 }
