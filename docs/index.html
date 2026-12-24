@@ -7,13 +7,52 @@
   <title>앱 연습용 - 공기업 채용 공고</title>
   <style>
     /* 자주 쓰는 색 */
-    :root {
+    :root,
+    [data-color="purple"] {
       --background: #f2f0f8;
       --text: #221d33;
       --text-soft: #645d78;
       --tab-background: #e3dff0;
-      --purple: #6236c9;
+      --week: #d3c9f0;
+      --main: #6236c9;
       --red: #d3222f;
+    }
+
+    /* 설정에서 고르는 색. 고르지 않으면 위의 보라 */
+    [data-color="blue"] {
+      --background: #eff4fa;
+      --text: #1a2433;
+      --text-soft: #55627a;
+      --tab-background: #dbe6f4;
+      --week: #bfd4f0;
+      --main: #1d5fc2;
+    }
+
+    [data-color="green"] {
+      --background: #eff6f1;
+      --text: #1b2b22;
+      --text-soft: #52665a;
+      --tab-background: #d9eadf;
+      --week: #bcdcc8;
+      --main: #1a6e42;
+    }
+
+    [data-color="pink"] {
+      --background: #faf0f4;
+      --text: #33202a;
+      --text-soft: #745864;
+      --tab-background: #f3dde6;
+      --week: #ecc6d6;
+      --main: #ad2d61;
+    }
+
+    [data-color="gray"] {
+      --background: #f2f3f5;
+      --text: #22252b;
+      --text-soft: #5b616c;
+      --tab-background: #e1e4e9;
+      --week: #cbd0d8;
+      --main: #3b4453;
     }
 
     * {
@@ -29,7 +68,7 @@
     body {
       max-width: 640px;
       margin: 0 auto;
-      padding-bottom: 32px;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom)); /* 아래 메뉴에 가리지 않게 */
       background: var(--background);
       color: var(--text);
       font-family: "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
@@ -50,12 +89,12 @@
 
     /* 키보드로 고를 때 보이는 테두리 */
     :focus-visible {
-      outline: 2px solid var(--purple);
+      outline: 2px solid var(--main);
       outline-offset: 2px;
     }
 
-    /* 모바일과 PC 중에 고르는 작은 버튼 */
-    .devices {
+    /* 맨 위 줄 */
+    .top-bar {
       display: flex;
       align-items: center;
       justify-content: flex-end;
@@ -80,27 +119,8 @@
     }
 
     .scopes button[aria-pressed="true"] {
-      background: var(--purple);
+      background: var(--main);
       color: #ffffff;
-      font-weight: 700;
-    }
-
-    .device {
-      height: 32px;
-      padding: 0 2px;
-      color: var(--text-soft);
-      font-size: 13px;
-    }
-
-    .device span {
-      display: block;
-      padding: 2px 10px;
-      border-radius: 99px;
-    }
-
-    .device[aria-pressed="true"] span {
-      background: var(--tab-background);
-      color: var(--purple);
       font-weight: 700;
     }
 
@@ -122,20 +142,194 @@
       color: var(--text-soft);
     }
 
-    /* 지난 공고와 채용 시기 화면을 여는 버튼 */
-    .screens {
+    /* 아래 메뉴 */
+    .menu {
+      position: fixed;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      z-index: 5;
       display: flex;
-      flex: none;
-      gap: 6px;
+      justify-content: center;
+      padding-bottom: env(safe-area-inset-bottom);
+      background: #ffffff;
+      box-shadow: 0 -1px 6px rgba(0, 0, 0, 0.1);
     }
 
-    .screens button {
-      height: 44px;
-      padding: 0 9px;
-      border-radius: 14px;
-      background: var(--tab-background);
-      color: var(--purple);
+    .menu button {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      max-width: 180px;
+      height: 62px;
+      color: var(--text-soft);
+      font-size: 12px;
       font-weight: 700;
+    }
+
+    .menu button[aria-pressed="true"] {
+      color: var(--main);
+    }
+
+    .menu svg {
+      width: 24px;
+      height: 24px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* 설정 화면. 열려 있는 동안 공고 화면은 숨기기 */
+    .settings-open > *:not(#settings):not(.menu) {
+      display: none !important;
+    }
+
+    #settings {
+      padding: 16px 12px 8px;
+      font-size: 16px;
+    }
+
+    #settings h2 {
+      margin: 0 4px;
+      font-size: 20px;
+    }
+
+    #settings h3 {
+      margin: 20px 6px 8px;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .group {
+      border-radius: 16px;
+      background: #ffffff;
+    }
+
+    .setting {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
+      min-height: 56px;
+      padding: 6px 16px;
+    }
+
+    .setting + .setting {
+      border-top: 1px solid var(--background);
+    }
+
+    .setting small,
+    .source {
+      flex-basis: 100%;
+      color: var(--text-soft);
+      font-size: 13px;
+    }
+
+    .setting small {
+      margin-bottom: 4px;
+    }
+
+    .source {
+      padding: 0 16px 14px;
+    }
+
+    .source a {
+      display: inline-block;
+      padding: 6px 0;
+      color: var(--main);
+      font-weight: 700;
+    }
+
+    .setting select {
+      height: 44px;
+      color: var(--main);
+      font-weight: 700;
+      text-align: right;
+    }
+
+    /* 둘 중에 하나 고르기 */
+    .choice {
+      display: flex;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--background);
+    }
+
+    .choice button {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      color: var(--text-soft);
+      font-size: 15px;
+    }
+
+    .choice button[aria-pressed="true"] {
+      background: var(--main);
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .colors {
+      display: flex;
+    }
+
+    .colors button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 44px;
+    }
+
+    .colors span {
+      width: 28px;
+      height: 28px;
+      border: 3px solid #ffffff;
+      border-radius: 50%;
+      background: var(--main);
+    }
+
+    .colors button[aria-pressed="true"] span {
+      box-shadow: 0 0 0 3px var(--main);
+    }
+
+    /* 켜고 끄는 스위치 */
+    #alert {
+      display: flex;
+      align-items: center;
+      width: 52px;
+      height: 44px;
+    }
+
+    #alert span {
+      width: 52px;
+      height: 30px;
+      padding: 3px;
+      border-radius: 15px;
+      background: #8d8a96;
+    }
+
+    #alert span::before {
+      display: block;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #ffffff;
+      content: "";
+    }
+
+    #alert[aria-checked="true"] span {
+      background: var(--main);
+    }
+
+    #alert[aria-checked="true"] span::before {
+      margin-left: 22px;
     }
 
     /* 노란 안내 상자 */
@@ -168,7 +362,7 @@
     .tabs button[aria-pressed="true"] {
       background: #ffffff;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-      color: var(--purple);
+      color: var(--main);
       font-weight: 700;
     }
 
@@ -191,7 +385,7 @@
       border-radius: 14px;
       background: #ffffff;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-      color: var(--purple);
+      color: var(--main);
       font-size: 15px;
       font-weight: 700;
       white-space: nowrap;
@@ -200,11 +394,6 @@
     @media (min-width: 480px) {
       #toggle-fields {
         max-width: 220px;
-      }
-
-      /* 화면 고르는 버튼은 오른쪽 끝에 */
-      .screens {
-        margin-left: auto;
       }
     }
 
@@ -228,7 +417,7 @@
     }
 
     #fields button[aria-pressed="true"] {
-      background: var(--purple);
+      background: var(--main);
       color: #ffffff;
       font-weight: 700;
     }
@@ -281,7 +470,7 @@
       margin: 0 12px 12px;
       border-radius: 12px;
       background: var(--tab-background);
-      color: var(--purple);
+      color: var(--main);
       font-size: 15px;
       font-weight: 700;
     }
@@ -330,7 +519,7 @@
     }
 
     .current-label {
-      color: var(--purple);
+      color: var(--main);
       font-size: 13px;
       font-weight: 700;
     }
@@ -362,7 +551,7 @@
     }
 
     .views button[aria-pressed="true"] span {
-      background: var(--purple);
+      background: var(--main);
       color: #ffffff;
       font-weight: 700;
     }
@@ -422,7 +611,7 @@
     #toggle-contract[aria-pressed="true"] span,
     #toggle-graduate[aria-pressed="true"] span,
     #toggle-frequent[aria-pressed="true"] span {
-      background: var(--purple);
+      background: var(--main);
       color: #ffffff;
       font-weight: 700;
     }
@@ -473,35 +662,25 @@
       background: #ffffff;
     }
 
-    /* PC: 화면 버튼이 세 개라서 좁으면 제목 아래로 내리고, 지금 화면은 보라색으로 */
-    .pc header {
-      flex-wrap: wrap;
-    }
-
-    .screens button[aria-pressed="true"] {
-      background: var(--purple);
-      color: #ffffff;
-    }
-
-    /* PC: 화면이 넓으면 카드를 한 줄에 두 개씩 */
+    /* 태블릿: 화면이 넓으면 카드를 한 줄에 두 개씩 */
     @media (min-width: 720px) {
-      .pc {
+      .tablet {
         max-width: 1040px;
       }
 
-      .pc #job-list {
+      .tablet #job-list {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 0 8px;
       }
 
-      .pc .month,
-      .pc .section {
+      .tablet .month,
+      .tablet .section {
         grid-column: 1 / -1;
       }
 
       /* 옆 카드와 높이가 달라도 버튼은 맨 아래에 맞추기 */
-      .pc .job {
+      .tablet .job {
         display: flex;
         flex-direction: column;
         justify-content: space-between;
@@ -528,7 +707,7 @@
       min-height: 44px;
       border-radius: 12px;
       background: var(--background);
-      color: var(--purple);
+      color: var(--main);
       font-size: 15px;
       font-weight: 700;
       text-decoration: none;
@@ -564,8 +743,8 @@
       width: 9px;
       height: 9px;
       margin: -4px 3px 0 auto;
-      border-right: 2px solid var(--purple);
-      border-bottom: 2px solid var(--purple);
+      border-right: 2px solid var(--main);
+      border-bottom: 2px solid var(--main);
       content: "";
       transform: rotate(45deg);
     }
@@ -591,7 +770,7 @@
     .new {
       padding: 0 8px;
       border-radius: 99px;
-      background: var(--purple);
+      background: var(--main);
       color: #ffffff;
       font-weight: 700;
       line-height: 21px;
@@ -599,7 +778,7 @@
 
     .dday {
       margin-left: auto;
-      color: var(--purple);
+      color: var(--main);
       font-size: 23px;
       font-weight: 800;
       letter-spacing: -0.5px;
@@ -687,7 +866,7 @@
 
     .type-soon {
       background: var(--tab-background);
-      color: var(--purple);
+      color: var(--main);
     }
 
     .type-regular {
@@ -724,7 +903,7 @@
       height: 44px;
       border-radius: 14px;
       background: var(--tab-background);
-      color: var(--purple);
+      color: var(--main);
       font-size: 22px;
       font-weight: 700;
     }
@@ -748,7 +927,7 @@
       padding: 0 10px;
       border-radius: 12px;
       background: var(--tab-background);
-      color: var(--purple);
+      color: var(--main);
       font-weight: 700;
     }
 
@@ -790,8 +969,8 @@
       margin-bottom: 5px;
       padding-bottom: 4px;
       border-radius: 10px;
-      /* 날짜 줄만 보라색으로 칠해서 위아래 주를 구별하기 */
-      background: linear-gradient(#d3c9f0 25px, #ffffff 25px);
+      /* 날짜 줄만 진하게 칠해서 위아래 주를 구별하기 */
+      background: linear-gradient(var(--week) 25px, #ffffff 25px);
       position: relative;
       isolation: isolate;
     }
@@ -808,7 +987,7 @@
       pointer-events: none;
     }
 
-    /* PC에서 화면이 넓거나 휴대폰을 가로로 돌리면 한 줄에 2주씩. 짝이 없는 마지막 주는 반쪽 너비로 */
+    /* 태블릿에서 화면이 넓거나 휴대폰을 가로로 돌리면 한 줄에 2주씩. 짝이 없는 마지막 주는 반쪽 너비로 */
     .two-weeks .week-names,
     .two-weeks .week:not(.single) {
       grid-template-columns: repeat(14, minmax(0, 1fr));
@@ -818,8 +997,8 @@
       width: calc(50% - 12px);
     }
 
-    /* PC: 아래로 내려도 달 넘기는 줄이 위에 붙어 있고, 요일은 그 아래에 */
-    .pc .month-bar {
+    /* 태블릿: 아래로 내려도 달 넘기는 줄이 위에 붙어 있고, 요일은 그 아래에 */
+    .tablet .month-bar {
       position: sticky;
       top: 0;
       z-index: 2;
@@ -827,7 +1006,7 @@
       background: var(--background);
     }
 
-    .pc .week-names {
+    .tablet .week-names {
       top: 52px;
     }
 
@@ -866,7 +1045,7 @@
       width: 24px;
       margin: 0 auto;
       border-radius: 99px;
-      background: var(--purple);
+      background: var(--main);
       color: #ffffff;
     }
 
@@ -921,7 +1100,7 @@
     }
 
     .bar[aria-expanded="true"] {
-      outline: 2px solid var(--purple);
+      outline: 2px solid var(--main);
     }
 
     .season-job {
@@ -935,13 +1114,11 @@
   </style>
 </head>
 <body>
-  <div class="devices">
+  <div class="top-bar">
     <div class="scopes" role="group" aria-label="공고 종류">
       <button type="button" id="scope-central" aria-pressed="true">중앙</button>
       <button type="button" id="scope-local" aria-pressed="false">지방</button>
     </div>
-    <button type="button" class="device" id="device-mobile" aria-pressed="false"><span>모바일</span></button>
-    <button type="button" class="device" id="device-pc" aria-pressed="false"><span>PC</span></button>
   </div>
   <header>
     <div>
@@ -956,11 +1133,6 @@
       <button type="button" id="toggle-fields" aria-expanded="false" aria-controls="fields">
         <span id="field-name">기계</span><span id="field-arrow" aria-hidden="true">▾</span>
       </button>
-      <div class="screens" role="group" aria-label="화면 고르기">
-        <button type="button" id="show-now" hidden>진행 중 공고</button>
-        <button type="button" id="toggle-past">지난 공고</button>
-        <button type="button" id="toggle-season">채용 시기</button>
-      </div>
     </div>
     <div id="fields" role="group" aria-label="직무 분야" hidden>
       <button type="button" id="field-mechanical" aria-pressed="true">기계</button>
@@ -1021,6 +1193,72 @@
     </div>
     <div id="calendar"></div>
   </section>
+  <section id="settings" aria-label="설정" hidden>
+    <h2>설정</h2>
+    <h3>앱을 열면</h3>
+    <div class="group">
+      <div class="setting">
+        <span>먼저 볼 화면</span>
+        <div class="choice" role="group" aria-label="먼저 볼 화면">
+          <button type="button" id="first-central" aria-pressed="true">중앙</button>
+          <button type="button" id="first-local" aria-pressed="false">지방</button>
+        </div>
+      </div>
+      <div class="setting">
+        <label for="field-select">직무 분야</label>
+        <select id="field-select" autocomplete="off"></select>
+      </div>
+    </div>
+    <h3>화면</h3>
+    <div class="group">
+      <div class="setting">
+        <span>화면 모양</span>
+        <div class="choice" role="group" aria-label="화면 모양">
+          <button type="button" id="device-mobile" aria-pressed="false">휴대폰</button>
+          <button type="button" id="device-pc" aria-pressed="false">태블릿</button>
+        </div>
+      </div>
+      <div class="setting">
+        <span>색</span>
+        <div class="colors" role="group" aria-label="색">
+          <button type="button" id="color-purple" data-color="purple" aria-label="보라" aria-pressed="false"><span></span></button>
+          <button type="button" id="color-blue" data-color="blue" aria-label="파랑" aria-pressed="false"><span></span></button>
+          <button type="button" id="color-green" data-color="green" aria-label="초록" aria-pressed="false"><span></span></button>
+          <button type="button" id="color-pink" data-color="pink" aria-label="분홍" aria-pressed="false"><span></span></button>
+          <button type="button" id="color-gray" data-color="gray" aria-label="회색" aria-pressed="false"><span></span></button>
+        </div>
+      </div>
+    </div>
+    <h3>알림</h3>
+    <div class="group">
+      <div class="setting">
+        <span id="alert-name">새 공고 알림</span>
+        <button type="button" id="alert" role="switch" aria-checked="false" aria-labelledby="alert-name" aria-describedby="alert-note"><span></span></button>
+        <small id="alert-note">아직 준비 중이에요. 켜 두면 고른 것만 기억하고, 알림은 오지 않아요.</small>
+      </div>
+    </div>
+    <h3>정보</h3>
+    <div class="group">
+      <div class="setting"><span>공고 출처</span></div>
+      <div class="source">
+        <p>중앙: 재정경제부 공공기관 채용정보 조회서비스</p>
+        <a href="https://www.data.go.kr/data/15125273/openapi.do" target="_blank" rel="noopener noreferrer">공공데이터포털에서 보기</a>
+        <p>지방: 행정안전부 한국지역정보개발원 채용정보 조회 서비스</p>
+        <a href="https://www.data.go.kr/data/15159757/openapi.do" target="_blank" rel="noopener noreferrer">공공데이터포털에서 보기</a>
+        <p>개인이 만든 앱이며 정부나 공공기관을 대표하지 않아요. 지원하기 전에 기관의 공고문을 꼭 확인해 주세요.</p>
+      </div>
+      <div class="setting">
+        <span>앱 버전</span>
+        <span>0.1</span>
+      </div>
+    </div>
+  </section>
+  <nav class="menu" aria-label="메뉴">
+    <button type="button" id="show-now"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>진행 중</button>
+    <button type="button" id="toggle-past"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>지난 공고</button>
+    <button type="button" id="toggle-season"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4"/></svg>채용 시기</button>
+    <button type="button" id="show-settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3.1 14H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.100V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 2.900 1.200l.1-.1a2 2 0 1 1 2.800 2.800l-.1.1a1.700 1.700 0 0 0 1.200 2.900h.1a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1.100z"/></svg>설정</button>
+  </nav>
 
   <script>
     const list = document.getElementById("job-list");
@@ -1874,45 +2112,102 @@
       showJobs();
     });
 
-    // 화면을 바꾸는 버튼
-    // PC: 버튼 세 개가 그대로 있고 지금 화면을 색으로 표시하기
-    // 모바일: 버튼 두 개. 열려 있는 화면의 버튼은 "진행 중 공고"로 바뀌고, 누르면 돌아가기
-    const screenButtons = {
-      "show-now": { screen: "now", label: "진행 중 공고" },
-      "toggle-past": { screen: "past", label: "지난 공고" },
-      "toggle-season": { screen: "season", label: "채용 시기" },
-    };
+    // 아래 메뉴. 지방은 진행 중 공고만 보여줘서 "진행 중"과 "설정"만 있어요
+    const menuButtons = { "show-now": "now", "toggle-past": "past", "toggle-season": "season" };
+    const settings = document.getElementById("settings");
 
-    function showScreenButtons() {
-      const pc = currentDevice === "device-pc";
-      document.getElementById("show-now").hidden = !pc;
-      // 지방은 진행 중 공고만 보여줘서 화면 버튼을 숨기기. 지난 기록은 data/local-history.json에 계속 쌓여요
-      document.querySelector(".screens").hidden = scope === "local";
-      for (const [id, button] of Object.entries(screenButtons)) {
-        const element = document.getElementById(id);
-        const selected = button.screen === screen;
-        element.textContent = selected && !pc ? "진행 중 공고" : button.label;
-        if (pc) {
-          element.setAttribute("aria-pressed", selected);
-        } else {
-          element.removeAttribute("aria-pressed");
-        }
+    function showMenu() {
+      for (const [id, name] of Object.entries(menuButtons)) {
+        const button = document.getElementById(id);
+        button.hidden = scope === "local" && name !== "now";
+        button.setAttribute("aria-pressed", settings.hidden && screen === name);
       }
+      document.getElementById("show-settings").setAttribute("aria-pressed", !settings.hidden);
     }
 
-    for (const id of Object.keys(screenButtons)) {
+    function openSettings(open) {
+      settings.hidden = !open;
+      document.body.classList.toggle("settings-open", open);
+      document.body.style.minHeight = "";
+      showMenu();
+      window.scrollTo(0, 0);
+    }
+
+    for (const [id, name] of Object.entries(menuButtons)) {
       document.getElementById(id).addEventListener("click", () => {
-        const target = screenButtons[id].screen;
-        if (screen === target && currentDevice === "device-pc") {
-          return;
+        if (!settings.hidden) {
+          openSettings(false);
         }
-        openScreen(screen === target ? "now" : target);
+        if (screen !== name) {
+          openScreen(name);
+        }
+        window.scrollTo(0, 0);
       });
     }
 
+    document.getElementById("show-settings").addEventListener("click", () => openSettings(true));
+
+    // 설정에서 고른 값을 기억하고 읽기
+    function save(name, value) {
+      try {
+        storage.setItem(name, value);
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    function load(name) {
+      try {
+        return storage.getItem(name);
+      } catch (error) {
+        console.error(error);
+        return null;
+      }
+    }
+
+    // 여러 버튼 중 고른 것만 표시하기
+    function press(ids, chosen) {
+      for (const id of ids) {
+        document.getElementById(id).setAttribute("aria-pressed", id === chosen);
+      }
+    }
+
+    // 먼저 볼 화면. 다음에 열 때부터 적용돼요
+    const firstButtons = { "first-central": "central", "first-local": "local" };
+    for (const [id, name] of Object.entries(firstButtons)) {
+      document.getElementById(id).addEventListener("click", () => {
+        save("first-scope", name);
+        press(Object.keys(firstButtons), id);
+      });
+    }
+
+    // 색
+    const colors = ["purple", "blue", "green", "pink", "gray"];
+    function showColor(color) {
+      document.documentElement.dataset.color = color;
+      press(colors.map((name) => `color-${name}`), `color-${color}`);
+    }
+
+    for (const color of colors) {
+      document.getElementById(`color-${color}`).addEventListener("click", () => {
+        save("color", color);
+        showColor(color);
+      });
+    }
+    showColor(colors.includes(load("color")) ? load("color") : "purple");
+
+    // 새 공고 알림. 지금은 켰는지만 기억해요. 실제 알림은 앱에서 만들어야 해요
+    const alertButton = document.getElementById("alert");
+    alertButton.setAttribute("aria-checked", load("alert") === "true");
+    alertButton.addEventListener("click", () => {
+      const on = alertButton.getAttribute("aria-checked") !== "true";
+      alertButton.setAttribute("aria-checked", on);
+      save("alert", on);
+    });
+
     function openScreen(name) {
       screen = name;
-      showScreenButtons();
+      showMenu();
       document.body.style.minHeight = "";
       search.hidden = screen === "now";
       document.getElementById("sort").hidden = screen !== "now";
@@ -1920,21 +2215,32 @@
     }
 
     // 중앙과 지방 바꾸기
+    function showScope() {
+      const isLocal = scope === "local";
+      document.getElementById("scope-central").setAttribute("aria-pressed", !isLocal);
+      document.getElementById("scope-local").setAttribute("aria-pressed", isLocal);
+      document.getElementById("regions").hidden = !isLocal;
+      document.getElementById("local-note").hidden = !isLocal;
+    }
+
     for (const [id, name] of [["scope-central", "central"], ["scope-local", "local"]]) {
       document.getElementById(id).addEventListener("click", () => {
         if (scope === name) {
           return;
         }
         scope = name;
-        const isLocal = scope === "local";
-        document.getElementById("scope-central").setAttribute("aria-pressed", !isLocal);
-        document.getElementById("scope-local").setAttribute("aria-pressed", isLocal);
-        document.getElementById("regions").hidden = !isLocal;
-        document.getElementById("local-note").hidden = !isLocal;
+        showScope();
         openMonths.clear();
-        openScreen(isLocal ? "now" : screen);
+        openScreen(scope === "local" ? "now" : screen);
         loadStatus();
       });
+    }
+
+    // 설정의 "먼저 볼 화면"으로 열기
+    if (load("first-scope") === "local") {
+      scope = "local";
+      press(Object.keys(firstButtons), "first-local");
+      showScope();
     }
 
     contractButton.addEventListener("click", () => {
@@ -1982,6 +2288,13 @@
       showJobs();
     });
 
+    // 설정의 직무 분야. 공고 화면의 분야 버튼과 같은 값을 써요
+    const fieldSelect = document.getElementById("field-select");
+    for (const id of Object.keys(fields)) {
+      fieldSelect.append(new Option(document.getElementById(id).textContent, id));
+    }
+    fieldSelect.addEventListener("change", () => pickField(fieldSelect.value));
+
     // 분야 목록을 접거나 펼치고, 버튼에 지금 분야 보여주기
     function openFields(open) {
       document.getElementById("fields").hidden = !open;
@@ -1989,6 +2302,7 @@
       document.getElementById("toggle-fields").setAttribute("aria-label", `직무 분야: ${fields[currentField].name}`);
       document.getElementById("field-name").textContent = fields[currentField].name;
       document.getElementById("field-arrow").textContent = open ? "▴" : "▾";
+      fieldSelect.value = currentField;
     }
 
     document.getElementById("toggle-fields").addEventListener("click", () => {
@@ -1996,17 +2310,15 @@
     });
 
     // 분야를 하나 고르면 그 분야로 바꾸고 목록 접기
+    function pickField(id) {
+      currentField = id;
+      save("field", id);
+      openFields(false);
+      loadJobs();
+    }
+
     for (const id of Object.keys(fields)) {
-      document.getElementById(id).addEventListener("click", () => {
-        currentField = id;
-        try {
-          storage.setItem("field", id);
-        } catch (error) {
-          console.error(error);
-        }
-        openFields(false);
-        loadJobs();
-      });
+      document.getElementById(id).addEventListener("click", () => pickField(id));
     }
 
     // 마지막에 고른 분야로 열기. 처음에는 기계
@@ -2139,8 +2451,8 @@
       for (const id of Object.keys(noticeUrls)) {
         document.getElementById(id).setAttribute("aria-pressed", id === currentDevice);
       }
-      document.body.classList.toggle("pc", currentDevice === "device-pc");
-      showScreenButtons();
+      document.body.classList.toggle("tablet", currentDevice === "device-pc");
+      showMenu();
     }
 
     try {
