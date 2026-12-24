@@ -240,7 +240,9 @@ tap "보라"
 echo "== 새 공고 알림"
 # 지금 지방에 알릴 만한 공고가 있어야 시험할 수 있어서, 없으면 지방 확인은 실패할 수 있다
 start_app
+wait_for "공고문 보기" # 화면이 준비되기 전에 누르면 안 눌린다
 tap "설정"
+wait_for "먼저 볼 화면"
 tap "새 공고 알림"
 tap "Allow" # 휴대폰이 알림을 허용할지 묻는 창
 wait_for "알림 받을 공고"
@@ -254,10 +256,14 @@ for _ in $(seq 20); do
 done
 [[ "$saved" == *known-local* ]] || { echo "::error::지금 있는 공고를 적어 두지 않았어요."; exit 1; }
 # 방금 적은 공고 번호를 지워서, 모두 새 공고인 것처럼 만든 다음 확인을 시켜 본다
+sleep 6 # 화면에서 고른 것이 저장될 때까지
 adb shell input keyevent KEYCODE_HOME
-sleep 2
-adb shell am kill "$APP"
-sleep 2
+for _ in $(seq 6); do
+  sleep 3
+  adb shell am kill "$APP"
+  sleep 1
+  [ -n "$(adb shell pidof "$APP" || true)" ] || break
+done
 [ -z "$(adb shell pidof "$APP" || true)" ] || echo "::warning::앱이 아직 켜져 있어요."
 adb shell "run-as $APP sed -i -e 's/ids&quot;:\[[^]]*\]/ids\&quot;:[]/g' -e 's/night&quot;:true/night\&quot;:false/' $prefs"
 adb shell cmd jobscheduler run -f "$APP" 1
@@ -277,10 +283,14 @@ if [[ "$shown" != *"중앙 기계 새 공고"* || "$shown" != *"지방 기계 �
   exit 1
 fi
 grep -oE '(중앙|지방) 기계 새 공고 [0-9]+개' <<< "$shown" | sort -u
-read_screen || true
-title=$(grep -oE '지방 기계 새 공고 [0-9]+개' check/screen.xml | head -1 || true)
-[ -n "$title" ] || { echo "::error::알림 창에 지방 알림이 안 보여요."; exit 1; }
-tap "$title"
+# 알림이 묶여 있으면 처음에는 펼쳐지기만 해서, 앱이 열릴 때까지 다시 누른다
+for _ in 1 2 3; do
+  read_screen || true
+  title=$(grep -oE '지방 기계 새 공고 [0-9]+개' check/screen.xml | head -1 || true)
+  [ -n "$title" ] || break
+  tap "$title"
+  sleep 5
+done
 wait_for "경남·울산·부산"
 echo "알림을 누르니 지방 공고가 열렸어요."
 # 같은 공고를 또 알리지 않는지. 누른 지방 알림은 사라졌으니 다시 생기면 안 된다
