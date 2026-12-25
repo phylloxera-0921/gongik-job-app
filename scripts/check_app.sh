@@ -193,8 +193,32 @@ if [ "$with_banner" -le "$((without_banner + 50))" ]; then
   echo "::error::배너 자리가 공고 화면에 없거나, 설정에서 사라지지 않아요."
   exit 1
 fi
+tap "채용 시기"
+wait_for "다음 달"
+sleep 1
+photo 2-ad-season
+for _ in 1 2; do adb shell input swipe 540 1700 540 900 600; done
+sleep 2
+photo 2-ad-season-down
+season=$(page_top)
+arrow=$(python3 - <<'PY'
+import re
+import xml.etree.ElementTree as tree
+for node in tree.parse("check/screen.xml").iter("node"):
+    if "다음 달" in (node.get("text"), node.get("content-desc")):
+        print(re.findall(r"-?\d+", node.get("bounds"))[1])
+        break
+PY
+)
+echo "달력을 내린 뒤: 앱 화면 $season, 달 넘기는 버튼 ${arrow:-안 보임}"
+# 배너가 비켜서 화면이 맨 위에서 시작하고, 달 넘기는 줄이 바로 거기에 붙어 있어야 한다
+if [ "$season" != "$without_banner" ] || [ -z "$arrow" ] || [ "$arrow" -gt "$((season + 60))" ]; then
+  echo "::error::달력에서 배너가 비키지 않거나, 달 넘기는 줄이 따라오지 않아요."
+  exit 1
+fi
 tap "진행 중"
 wait_for "공고문 보기"
+[ "$(page_top)" = "$with_banner" ] || { echo "::error::공고 화면으로 돌아왔는데 배너 자리가 없어요."; exit 1; }
 fi
 
 echo "== 지난 공고와 채용 시기"

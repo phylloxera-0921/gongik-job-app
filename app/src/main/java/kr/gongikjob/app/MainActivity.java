@@ -23,7 +23,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 import android.window.OnBackInvokedDispatcher;
 
@@ -38,6 +38,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private Ads ads;
+    private boolean bannerMoves; // 달력에서는 배너가 화면과 같이 올라간다
     private volatile String askedScope = ""; // 알림을 눌러서 열었으면 "central"이나 "local"
 
     @Override
@@ -55,14 +56,15 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Phone(), "phoneApp");
 
-        LinearLayout frame = new LinearLayout(this);
-        frame.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout frame = new FrameLayout(this);
         ads = new Ads(this);
+        frame.addView(web);
         if (ads.view() != null) {
-            frame.addView(ads.view(), new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            frame.addView(ads.view(), new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
         }
-        frame.addView(web, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        placeBanner("fixed");
+        web.setOnScrollChangeListener((view, x, y, oldX, oldY) -> moveBanner());
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
             avoidSystemBars(frame, insets);
             return insets;
@@ -219,10 +221,10 @@ public class MainActivity extends Activity {
             return Ads.INCLUDED;
         }
 
-        /** 배너는 공고가 있는 화면에서만 보여준다. */
+        /** 배너를 둘 곳. fixed: 맨 위에 고정, moving: 화면을 내리면 같이 올라감, hidden: 숨김. */
         @JavascriptInterface
-        public void showBanner(boolean visible) {
-            runOnUiThread(() -> ads.show(visible));
+        public void setBanner(String place) {
+            runOnUiThread(() -> placeBanner(place));
         }
 
         /** 알림을 눌러서 열었으면 그 알림이 중앙인지 지방인지. 한 번 알려주면 잊는다. */
@@ -231,6 +233,28 @@ public class MainActivity extends Activity {
             String scope = askedScope;
             askedScope = "";
             return scope;
+        }
+    }
+
+    private void placeBanner(String place) {
+        if (ads.view() == null) {
+            return;
+        }
+        bannerMoves = "moving".equals(place);
+        ads.view().setVisibility("hidden".equals(place) ? View.GONE : View.VISIBLE);
+        // 고정이면 화면을 배너 아래에서 시작하고, 움직일 때는 화면(index.html)이 맨 위를 배너만큼 비워 둔다
+        int top = "fixed".equals(place) ? ads.height() : 0;
+        FrameLayout.LayoutParams spot = (FrameLayout.LayoutParams) web.getLayoutParams();
+        if (spot.topMargin != top) {
+            spot.topMargin = top;
+            web.setLayoutParams(spot);
+        }
+        moveBanner();
+    }
+
+    private void moveBanner() {
+        if (ads.view() != null) {
+            ads.view().setTranslationY(bannerMoves ? -Math.min(web.getScrollY(), ads.height()) : 0);
         }
     }
 

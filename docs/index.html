@@ -236,6 +236,11 @@
       overflow-wrap: anywhere;
     }
 
+    /* 앱의 배너가 달력 위에 놓이는 자리 (Ads.java의 높이와 같게) */
+    body.banner-moves {
+      padding-top: 60px;
+    }
+
     button,
     select {
       border: 0;
@@ -2777,6 +2782,13 @@ SOFTWARE.</pre>
         button.setAttribute("aria-pressed", settings.hidden && screen === name);
       }
       document.getElementById("show-settings").setAttribute("aria-pressed", !settings.hidden);
+
+      // 배너 광고(시험용 앱에만 있어요): 달력에서는 내리면 같이 올라가고, 다른 공고 화면에서는 맨 위에 고정
+      if (window.phoneApp?.hasAds()) {
+        const calendar = scope !== "local" && screen === "season";
+        window.phoneApp.setBanner(settings.hidden ? (calendar ? "moving" : "fixed") : "hidden");
+        document.body.classList.toggle("banner-moves", settings.hidden && calendar);
+      }
     }
 
     // 설정 안의 화면: 앱 정보 → 개인정보처리방침, 오픈소스 라이선스. 이름이 없으면 설정 첫 화면
@@ -2818,7 +2830,6 @@ SOFTWARE.</pre>
       }
       showPage();
       settings.hidden = !open;
-      window.phoneApp?.showBanner(!open); // 배너 광고는 시험용 앱에만 있어요
       document.body.classList.toggle("settings-open", open);
       document.body.style.minHeight = "";
       showMenu();

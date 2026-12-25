@@ -15,7 +15,8 @@ final class Ads {
         return null;
     }
 
-    void show(boolean visible) {
+    int height() {
+        return 0;
     }
 
     void close() {

@@ -31,6 +31,7 @@ final class Ads {
 
     private final Activity activity;
     private final FrameLayout space;
+    private final int height;
     private AdView banner; // 광고 도구가 켜진 다음에 생긴다
     private boolean closed;
 
@@ -39,7 +40,8 @@ final class Ads {
         // 광고가 늦게 와도 공고가 밀리지 않게, 자리를 처음부터 비워 둔다
         space = new FrameLayout(activity);
         float dp = activity.getResources().getDisplayMetrics().density;
-        space.setMinimumHeight(Math.round((AdSize.BANNER_HEIGHT + GAP) * dp));
+        height = Math.round((AdSize.BANNER_HEIGHT + GAP) * dp);
+        space.setMinimumHeight(height);
 
         // 광고 도구를 켜는 일은 오래 걸려서 화면을 멈추지 않게 따로 한다
         new Thread(() -> {
@@ -59,9 +61,9 @@ final class Ads {
         return space;
     }
 
-    /** 설정처럼 공고가 없는 화면에서는 자리까지 숨긴다. */
-    void show(boolean visible) {
-        space.setVisibility(visible ? View.VISIBLE : View.GONE);
+    /** 자리의 높이. index.html의 .banner-moves도 같은 높이(60px)를 비운다. */
+    int height() {
+        return height;
     }
 
     /** 배너를 한 번 부탁한다. 인터넷이 끊겨서 못 받으면 광고 도구가 알아서 다시 받는다. */
