@@ -61,8 +61,8 @@ jobs:
             sleep 60
           done
           cp app/build/outputs/bundle/release/app-release.aab gongik-job-store.aab
-          cp app/build/outputs/apk/release/app-release.apk store-check.apk
-          ls -l gongik-job-store.aab store-check.apk
+          cp app/build/outputs/apk/release/app-release.apk gongik-job-store.apk
+          ls -l gongik-job-store.aab gongik-job-store.apk
 
       - name: 서명 지우기
         if: ${{ always() }}
@@ -71,7 +71,7 @@ jobs:
       - name: 가상 폰에서 열어 보기
         id: check
         timeout-minutes: 15
-        run: bash scripts/check_app.sh store-check.apk kr.gongikjob.app
+        run: bash scripts/check_app.sh gongik-job-store.apk kr.gongikjob.app
 
       - name: Releases에 올리기
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -81,10 +81,10 @@ jobs:
         run: |
           shopt -s nullglob
           title="스토어용 앱 $GITHUB_RUN_NUMBER"
-          notes="gongik-job-store.aab는 구글 플레이에 올리는 파일이에요. 휴대폰에 바로 설치할 수 없어요."
+          notes="휴대폰에 설치해 보려면 gongik-job-store.apk를 받으세요. gongik-job-store.aab는 구글 플레이에 올리는 파일이라 설치할 수 없어요."
           if [ "$CHECK" != success ]; then
             title="$title (자동 확인 실패)"
             notes="가상 폰 확인을 통과하지 못했어요. 스토어에 올리지 말고 로그를 먼저 확인하세요."
           fi
-          gh release create "store-$GITHUB_RUN_NUMBER" gongik-job-store.aab check/*.png check/log*.txt --prerelease --target "$GITHUB_SHA" \
+          gh release create "store-$GITHUB_RUN_NUMBER" gongik-job-store.apk gongik-job-store.aab check/*.png check/log*.txt --prerelease --target "$GITHUB_SHA" \
             --title "$title" --notes "$notes"
