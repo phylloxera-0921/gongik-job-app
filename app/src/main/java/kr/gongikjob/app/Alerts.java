@@ -73,10 +73,16 @@ final class Alerts {
             if (!on || !before.optBoolean("on")) {
                 editor.remove("known-central").remove("known-local");
             }
+            // 중앙이나 지방을 껐다가 다시 켰으면, 꺼져 있던 동안의 공고가 한꺼번에 오지 않게 처음부터 적는다
+            for (String scope : new String[] {"central", "local"}) {
+                if (now.getBoolean(scope) && !before.optBoolean(scope)) {
+                    editor.remove("known-" + scope);
+                }
+            }
             editor.commit();
             schedule(context);
             if (on) {
-                checkQuietly(context);
+                checkLater(context, false);
             }
         } catch (JSONException error) {
             Log.e(TAG, "알림 설정을 읽지 못함", error);
@@ -97,13 +103,16 @@ final class Alerts {
         }
     }
 
-    /** 앱을 보고 있을 때는 알리지 않고, 지금 있는 공고를 본 것으로만 적어 둔다. */
-    static void checkQuietly(Context context) {
+    /** 화면을 멈추지 않게 따로 확인한다. */
+    static void checkLater(Context context, boolean notify) {
         Context app = context.getApplicationContext();
-        new Thread(() -> check(app, false)).start();
+        new Thread(() -> check(app, notify)).start();
     }
 
-    /** 공고를 확인한다. 인터넷 문제로 못 했으면 false. */
+    /**
+     * 공고를 확인한다. 인터넷 문제로 못 했으면 false.
+     * notify가 false면 알리지 않고, 비교할 목록이 아직 없을 때만 만들어 둔다.
+     */
     @SuppressLint("ApplySharedPref")
     static synchronized boolean check(Context context, boolean notify) {
         try {
@@ -120,10 +129,10 @@ final class Alerts {
             List<JSONObject> central = new ArrayList<>();
             List<JSONObject> local = new ArrayList<>();
             if (settings.getBoolean("central")) {
-                central = findNew(context, settings, false, editor);
+                central = findNew(context, settings, false, notify, editor);
             }
             if (settings.getBoolean("local")) {
-                local = findNew(context, settings, true, editor);
+                local = findNew(context, settings, true, notify, editor);
             }
             if (notify && central.size() + local.size() > 0) {
                 show(context, settings.getString("label"), central, local);
@@ -144,7 +153,7 @@ final class Alerts {
     }
 
     /** 전에 없던 공고 중에서 알릴 것을 찾고, 지금 있는 공고 번호를 editor에 적는다. */
-    private static List<JSONObject> findNew(Context context, JSONObject settings, boolean local,
+    private static List<JSONObject> findNew(Context context, JSONObject settings, boolean local, boolean notify,
             SharedPreferences.Editor editor) throws IOException, JSONException {
         String field = settings.getString("field");
         List<JSONObject> jobs = local
@@ -161,6 +170,9 @@ final class Alerts {
 
         // 처음이거나 분야가 바뀌었으면 비교할 것이 없으니 알리지 않는다
         boolean canCompare = ids != null && field.equals(before.optString("field"));
+        if (canCompare && !notify) {
+            return new ArrayList<>(); // 적어 버리면 새 공고를 알리지 못하니 그대로 둔다
+        }
         if (!canCompare) {
             known.clear();
         }

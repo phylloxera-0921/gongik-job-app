@@ -139,7 +139,7 @@ public class MainActivity extends Activity {
         } catch (JSONException error) {
             Log.e("MainActivity", "알림 예약을 확인하지 못함", error);
         }
-        Alerts.checkQuietly(this);
+        Alerts.checkLater(this, true); // 앱을 열었어도 새 공고는 알린다. 봤는지 기억하지 못할 수 있다
         run("showAlerts");
     }
 

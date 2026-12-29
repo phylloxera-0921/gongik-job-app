@@ -345,7 +345,7 @@ done
 sleep 6 # 화면에서 고른 것이 저장될 때까지
 
 # 적어 둔 공고 번호를 지워서 모두 새 공고인 것처럼 만들고, 확인을 시켜서 알림을 기다린다
-# make_alert <번호를 지울 곳> <알림 제목> <사진 이름>
+# make_alert <번호를 지울 곳> <알림 제목> <사진 이름> [open: 예약된 확인 대신 앱을 연다]
 make_alert() {
   adb shell input keyevent KEYCODE_HOME
   for _ in $(seq 6); do
@@ -356,9 +356,18 @@ make_alert() {
   done
   [ -z "$(adb shell pidof "$APP" || true)" ] || echo "::warning::앱이 아직 켜져 있어요."
   adb shell "run-as $APP sed -i -e '/$1/s/ids&quot;:\[[^]]*\]/ids\&quot;:[]/g' -e 's/night&quot;:true/night\&quot;:false/' $prefs"
-  adb shell cmd jobscheduler run -f "$APP" 1000001
+  if [ "${4:-}" = open ]; then
+    adb shell am start -W -n "$APP/kr.gongikjob.app.MainActivity" > /dev/null
+  else
+    adb shell cmd jobscheduler run -f "$APP" 1000001
+  fi
   local shown=""
   for _ in $(seq 20); do
+    # 전에 온 알림의 기록이 아니라, 지금 떠 있는 알림이어야 한다
+    if ! adb shell cmd notification list | grep -F "|$APP|1|" > /dev/null; then
+      sleep 2
+      continue
+    fi
     shown=$(adb shell dumpsys notification --noredact | grep -oE "\($2 [0-9]+개\)" | head -1 || true)
     [ -z "$shown" ] || break
     sleep 2
@@ -397,6 +406,13 @@ if adb shell cmd notification list | grep -qF "|$APP|1|"; then
   exit 1
 fi
 echo "같은 공고는 다시 알리지 않았어요."
+
+# 앱을 먼저 열어도 새 공고를 알려야 한다
+make_alert known- "기계 새 공고" 6-alert-open open
+adb shell cmd statusbar collapse
+sleep 1
+in_front || { echo "::error::앱이 열리지 않았어요."; exit 1; }
+echo "앱을 열었을 때도 알림이 왔어요."
 fi
 
 echo "== 인터넷이 끊겼을 때"
