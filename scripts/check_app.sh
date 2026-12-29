@@ -313,7 +313,6 @@ wait_for "먼저 볼 화면"
 tap "보라"
 
 echo "== 새 공고 알림"
-# 지금 지방에 알릴 만한 공고가 있어야 시험할 수 있어서, 없으면 지방 확인은 실패할 수 있다
 start_app
 wait_for "공고문 보기" # 화면이 준비되기 전에 누르면 안 눌린다
 tap "설정"
@@ -345,6 +344,7 @@ done
 sleep 6 # 화면에서 고른 것이 저장될 때까지
 
 # 적어 둔 공고 번호를 지워서 모두 새 공고인 것처럼 만들고, 확인을 시켜서 알림을 기다린다
+# 지방에는 알릴 공고가 없는 날이 많아서, 지방은 계약직도 알리게 바꾼다. 그래도 없으면 지방 확인은 건너뛴다
 # make_alert <번호를 지울 곳> <알림 제목> <사진 이름> [open: 예약된 확인 대신 앱을 연다]
 make_alert() {
   adb shell input keyevent KEYCODE_HOME
@@ -355,13 +355,13 @@ make_alert() {
     [ -n "$(adb shell pidof "$APP" || true)" ] || break
   done
   [ -z "$(adb shell pidof "$APP" || true)" ] || echo "::warning::앱이 아직 켜져 있어요."
-  adb shell "run-as $APP sed -i -e '/$1/s/ids&quot;:\[[^]]*\]/ids\&quot;:[]/g' -e 's/night&quot;:true/night\&quot;:false/' $prefs"
+  adb shell "run-as $APP sed -i -e '/$1/s/ids&quot;:\[[^]]*\]/ids\&quot;:[]/g' -e 's/night&quot;:true/night\&quot;:false/' -e 's/local&quot;:false}/local\&quot;:true}/' $prefs"
   if [ "${4:-}" = open ]; then
     adb shell am start -W -n "$APP/kr.gongikjob.app.MainActivity" > /dev/null
   else
     adb shell cmd jobscheduler run -f "$APP" 1000001
   fi
-  local shown=""
+  shown=""
   for _ in $(seq 20); do
     # 전에 온 알림의 기록이 아니라, 지금 떠 있는 알림이어야 한다
     if ! adb shell cmd notification list | grep -F "|$APP|1|" > /dev/null; then
@@ -384,7 +384,13 @@ make_alert() {
   echo "알림이 왔어요: $shown"
 }
 
-make_alert known- "기계 새 공고" 6-alert
+# 중앙과 지방이 다 있으면 "기계 새 공고", 중앙만 있으면 "중앙 기계 새 공고"
+make_alert known- "(중앙 )?기계 새 공고" 6-alert
+if [[ "$shown" == *중앙* ]]; then
+echo "::warning::지금 지방에는 알릴 공고가 없어서 지방 알림은 확인하지 못했어요."
+tap "${shown:1:-1}"
+wait_for "공고문 보기"
+else
 tap "지방 보기"
 wait_for "경남·울산·부산"
 echo "'지방 보기'를 누르니 지방 공고가 열렸어요."
@@ -396,6 +402,7 @@ title=$(grep -oE '지방 기계 새 공고 [0-9]+개' check/screen.xml | head -1
 tap "$title"
 wait_for "경남·울산·부산"
 echo "알림을 누르니 지방 공고가 열렸어요."
+fi
 
 # 같은 공고를 또 알리지 않는지. 누른 알림은 사라졌으니 다시 생기면 안 된다
 adb shell input keyevent KEYCODE_HOME
@@ -408,7 +415,7 @@ fi
 echo "같은 공고는 다시 알리지 않았어요."
 
 # 앱을 먼저 열어도 새 공고를 알려야 한다
-make_alert known- "기계 새 공고" 6-alert-open open
+make_alert known- "(중앙 )?기계 새 공고" 6-alert-open open
 adb shell cmd statusbar collapse
 sleep 1
 in_front || { echo "::error::앱이 열리지 않았어요."; exit 1; }
